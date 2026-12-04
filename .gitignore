@@ -1,1 +1,3 @@
 .DS_Store
+/archive/
+erl_crash.dump

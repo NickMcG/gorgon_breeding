@@ -1,0 +1,37 @@
+defmodule Gorgon.Species do
+  @moduledoc """
+  A species profile holds everything species-specific, so the core never
+  checks which species it is handling. Horses are the only profile so far.
+  """
+
+  alias Gorgon.Genetics.Layout
+
+  @type breed :: %{
+          name: String.t(),
+          switch_chromosome: pos_integer(),
+          chromosomes: [pos_integer()],
+          priority: pos_integer() | nil,
+          threshold: pos_integer() | nil
+        }
+
+  @doc "The export's `Genome=` value."
+  @callback name() :: String.t()
+  @callback layout() :: Layout.t()
+  @callback breeds() :: [breed()]
+  @callback stats() :: [atom()]
+  @doc "Directory of gene definition JSON files."
+  @callback genes_dir() :: Path.t()
+  @doc "Named position sets, as global indices in a fixed order."
+  @callback region(atom()) :: [non_neg_integer()]
+
+  @profiles [Gorgon.Species.Horse]
+
+  def all, do: @profiles
+
+  def for_genome(name) do
+    case Enum.find(@profiles, &(&1.name() == name)) do
+      nil -> {:error, {:unknown_species, name}}
+      profile -> {:ok, profile}
+    end
+  end
+end

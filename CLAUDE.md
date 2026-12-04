@@ -112,9 +112,10 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
 
 ## Build phases
 
-0. Overlay spike (spike/overlay): dock, hotkey and Reports page implemented
-   (commit c932119). Confirm the README checklist beside the windowed game.
-1. Importer + registry (mix task, SQLite schema, fixtures from sample_data).
+0. Overlay spike (spike/overlay): done; checklist passed beside the windowed game 2026-12-02.
+1. Importer + registry (app/, branch phase1/importer): `mix gorgon.import`, SQLite
+   schema, fixtures in app/test/fixtures. Dev DB lives outside Dropbox in
+   ~/Library/Application Support/GorgonBreeding/. Wild exports archive to /archive (gitignored).
 2. Single-generation engine (offspring distributions, breed, mutations, parent suggestion).
 3. Learning (stat fit, breed thresholds, trait pattern finder, versioned `model_fit`).
 4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
