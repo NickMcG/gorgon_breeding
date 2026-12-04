@@ -58,3 +58,66 @@
 **Reasoning:** Inheritance alone is well calibrated (exact z-scores across 42 foal-stats: mean 0.01, sd 0.99), so the narrow ranges come from model error. The right fix is a leave-one-out error estimate in the Phase 3 refit, stored on the new `model_fits` row, rather than an invented number now.
 
 ---
+## 2026-12-04 — New model fits wait for Nick's approval
+
+**Decision:** `mix gorgon.fit` saves each new fit as inactive and prints a comparison with the active fit. It is only used for predictions after `mix gorgon.fit --activate N`. Until the overlay exists, `mix gorgon.import` and `mix gorgon.predict` print a one-line notice whenever an inactive fit newer than the active one is waiting.
+
+**Reasoning:** Nick approved review-before-use. Saved predictions record which fit made them, so switching fits must be a deliberate, visible step rather than a side effect of a refit.
+
+---
+## 2026-12-04 — Screenshot import in Phase 3; visual feature detection deferred
+
+**Decision:** Phase 3 adds a screenshot importer that reads the game's Screenshots folder in place, finds the stable preview panel, reads the horse name and stats with macOS text recognition, measures the horse's size from the head-on view (relative to 197), and saves a small crop of the panel in the repo. Screenshots that are not horse previews are skipped. Automatic detection of coat, mane, markings and horns is a later phase; Nick can have a Claude session describe horses from the saved crops.
+
+**Reasoning:** A test on 4 screenshots showed the preview camera does not rescale horses (197 repeat identical in width and hoof line; 199 and 02B1 measured 7-13% smaller), so size is measurable. Stats reading comes cheaply once name reading exists and can be checked against the 19 recorded horses. Keeping crops from the start lets later feature detection run over every horse, including released ones.
+
+---
+## 2026-12-04 — Imported horse screenshots go to the Trash; preview standard is beige
+
+**Decision:** After a stable-preview screenshot is imported without low-confidence flags, the importer moves it from the game's Screenshots folder to the macOS Trash. Flagged and non-horse screenshots stay where they are. The preview standard is beige background, normal light, menu closed; width is the main size measure, height to the top of the head is secondary. The first test screenshots are kept in the gitignored `archive/height_screenshots/`, not committed.
+
+**Reasoning:** Nick asked for cleanup after import; the Trash keeps it reversible, and the saved crop plus outline keep the evidence. Seven shots of 197 across both backgrounds, both lights and two window sizes gave identical width (167 px) and hoof line (±1 px), while the head top moved 15 px with the idle animation. A black background hides black manes and could hide dark horses' outlines, so beige is the default.
+
+---
+## 2026-12-04 — Log every mating attempt, including failures
+
+**Decision:** Added `docs/data/matings.csv` (date, sire, dam, result `foal`/`none`/`pending`, foal, notes), seeded with the 8 known successful matings (dated by the foal's stabled date) and the two failures of 2026-12-04. Phase 3 imports it into the existing `pregnancies` table. Saved predictions stay open after a failed mating and are checked against the pair's next foal.
+
+**Reasoning:** Nick believes mating success and foal sex depend on Virility/Fertility. Only successes leave a trace in the game (the foal), so failures must be logged by hand or the rule can never be fitted.
+
+---
+## 2026-12-04 — Record the game's shown mating chance
+
+**Decision:** `matings.csv` gains a `success_chance` column for the % the game shows when a pair is picked. Pairs that are checked but not mated are logged too (result `checked`). The chance formula is fitted from these values, not from success/failure counts.
+
+**Reasoning:** The shown % is the probability itself, so each reading pins the formula down exactly; fitting from yes/no outcomes would need many attempts per stat combination.
+
+---
+## 2026-12-04 — Mating chance formulas treated as verified rules
+
+**Decision:** `success% = 42 + (Virility + Fertility)/4` and `male% = 50 + (Virility - Fertility)/2` moved to CLAUDE.md's verified rules and become tests in Phase 3. The planner (Phase 4) will compute both for every pair instead of asking Nick to read them.
+
+**Reasoning:** 12 of 12 in-game readings (two sires, six mares) match to the hundredth after Nick corrected two typos. Only a possible cap at high values is untested.
+
+---
+## 2026-12-04 — Stat refit method (Phase 3)
+
+**Decision:** `mix gorgon.fit` fits per-breed bases plus +/- gene weights by least squares. Readings of 0 (floor) or at a cap (100+, Plateau Pony Temperament 30) are fitted as one-sided bounds; a base with only such readings is stored as its limit and marked in `bounded_bases`. Both weight variants (split, single) are fitted and the one with the lower leave-one-horse-out error is proposed. The saved fit's `error` is the leave-one-out error, because prediction ranges need out-of-sample error. Caps are game limits carried over, not fitted. Saved fits are inactive until activated.
+
+**Reasoning:** Treating 0 or 100 as exact would bias bases toward the clamp. In-sample error (3.5) made ranges too narrow (back-test 24/35); leave-one-out on 19 horses gives 4.66, and the back-test with it reaches 33/42 (nominal 80%). Split weights beat a single weight only slightly (4.66 vs 4.75), so the sign split is still uncertain.
+
+---
+## 2026-12-04 — Per-stat gene weights added as fit variants
+
+**Decision:** The stat fit also tries per-stat weights (`:per_stat`, `:per_stat_single`), stored as `weights.by_stat`; `StatModel` uses them when present. One shared weight per stat (7 weights) wins leave-one-out (4.13 vs 4.66 for one global split weight) and is saved as fit #3; fit #2 stays for comparison. Both await Nick's approval.
+
+**Reasoning:** Nick asked whether Statehelm has a Ruggedness penalty. Implied bases per horse showed no breed-wide penalty (3 of 4 Statehelms agree; Wild Horse St Female is the outlier), but did show Standardbred Temperament genes worth more and Ruggedness genes worth less than the global weight. Leave-one-out guards against the extra parameters overfitting; the 14-weight split version overfits (4.47).
+
+---
+## 2026-12-04 — Mating log replaces the unused pregnancies table
+
+**Decision:** Dropped the empty, never-used `pregnancies` table and added `matings` (sire and dam both optional, result `foal`/`none`/`pending`/`checked`, shown success and male chances, notes). `mix gorgon.import` reloads `docs/data/matings.csv` on every run and checks each recorded chance against `Gorgon.Engine.Mating`; `mix gorgon.predict` shows a pair's chances. `StatModel` now creates stat atoms with `String.to_atom` (fits are the app's own data).
+
+**Reasoning:** `pregnancies` required both parents, but the game shows only one parent for 201 and 207, and SQLite cannot relax a NOT NULL column in place. The chance check would have caught both of Nick's typos on 2026-12-04. `to_existing_atom` made a test fail intermittently depending on module load order.
+
+---

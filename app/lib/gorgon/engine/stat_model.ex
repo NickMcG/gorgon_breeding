@@ -8,6 +8,7 @@ defmodule Gorgon.Engine.StatModel do
   universal chromosomes plus the active breed's four. A position applies its
   dominant effect when D (or x, if mixed expresses dominant), else its
   recessive effect. `cap` is the breed cap if any, else the ceiling.
+  Weights are global, or per stat when the fit has `weights.by_stat`.
   Parameters come from a `model_fits` row.
   """
 
@@ -20,6 +21,10 @@ defmodule Gorgon.Engine.StatModel do
       error: error || 0.0,
       positive: w["positive"],
       negative: w["negative"],
+      by_stat:
+        Map.new(w["by_stat"] || %{}, fn {s, sw} ->
+          {stat_atom(s), {sw["positive"], sw["negative"]}}
+        end),
       floor: p["floor"] || 0,
       ceiling: p["ceiling"] || 100,
       bases: atomize(bases),
@@ -30,8 +35,13 @@ defmodule Gorgon.Engine.StatModel do
   defp atomize(by_breed),
     do:
       Map.new(by_breed, fn {b, stats} ->
-        {b, Map.new(stats, fn {s, v} -> {String.to_existing_atom(s), v} end)}
+        {b, Map.new(stats, fn {s, v} -> {stat_atom(s), v} end)}
       end)
+
+  # Fits are the app's own data, so creating the atom is safe; using
+  # to_existing_atom here failed when no loaded module had used the stat
+  # name yet (seen in tests that build params at compile time).
+  defp stat_atom(s), do: String.to_atom(s)
 
   @doc "Global indices whose genes count toward stats for `breed`."
   def active_positions(profile, breed_name) do
@@ -76,8 +86,9 @@ defmodule Gorgon.Engine.StatModel do
 
       base ->
         cap = get_in(params.caps, [breed_name, stat]) || params.ceiling
+        {w_pos, w_neg} = Map.get(params.by_stat, stat, {params.positive, params.negative})
 
-        (base + params.positive * n_pos - params.negative * n_neg + noise)
+        (base + w_pos * n_pos - w_neg * n_neg + noise)
         |> max(params.floor)
         |> min(cap)
     end

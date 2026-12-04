@@ -31,6 +31,9 @@ defmodule Mix.Tasks.Gorgon.Predict do
       {:ok, prediction} ->
         print(prediction)
 
+        for notice <- Gorgon.Learning.pending_notices(),
+            do: Mix.shell().info("\n[notice] " <> notice)
+
         if opts[:save] do
           {:ok, saved} = Gorgon.Engine.save_prediction(prediction)
           Mix.shell().info("\nsaved as prediction ##{saved.id}")
@@ -47,6 +50,17 @@ defmodule Mix.Tasks.Gorgon.Predict do
     info.(
       "#{sire.name} x #{dam.name}  (model: #{r["model_version"]}, #{r["samples"]} simulated foals, seed #{r["seed"]})"
     )
+
+    case r["mating"] do
+      %{"success" => success, "male" => male} ->
+        info.(
+          "Mating: #{:erlang.float_to_binary(success * 1.0, decimals: 2)}% success, " <>
+            "foal #{:erlang.float_to_binary(male * 1.0, decimals: 2)}% male"
+        )
+
+      _ ->
+        info.("Mating: chance unknown (Virility/Fertility not recorded)")
+    end
 
     info.("")
     info.("Breed")

@@ -57,10 +57,18 @@ defmodule Gorgon.Engine do
           Keyword.put_new(opts, :priors, priors(profile))
         )
         |> Map.put(:model_version, fit.version)
+        |> Map.put(:mating, mating_chances(sire, dam))
         |> normalize()
 
       {:ok, %{sire: sire, dam: dam, model: fit, result: result}}
     end
+  end
+
+  @doc "The game's mating chances for a pair, from their recorded Virility/Fertility."
+  def mating_chances(sire, dam) do
+    v = Registry.get_observation(sire.id)
+    f = Registry.get_observation(dam.id)
+    Gorgon.Engine.Mating.chances(v && v.virility, f && f.virility)
   end
 
   def save_prediction(%{sire: sire, dam: dam, model: fit, result: result}) do
@@ -122,7 +130,8 @@ defmodule Gorgon.Engine do
   """
   def backtest(opts \\ []) do
     profile = @profile
-    fit = active_model(profile)
+    {fit, opts} = Keyword.pop(opts, :fit)
+    fit = fit || active_model(profile)
     params = params(fit)
     priors = priors(profile)
 
@@ -157,6 +166,23 @@ defmodule Gorgon.Engine do
         _ -> []
       end
     end)
+  end
+
+  @doc "Totals over `backtest/1` rows: foals, right guesses, stats inside range, mean abs error."
+  def backtest_summary(rows) do
+    compared = for r <- rows, {_, s} <- r.outcome["stats"], Map.has_key?(s, "inside"), do: s
+
+    %{
+      foals: length(rows),
+      guess_right: Enum.count(rows, & &1.outcome["guess_correct"]),
+      inside: Enum.count(compared, & &1["inside"]),
+      compared: length(compared),
+      mae:
+        if(compared == [],
+          do: nil,
+          else: Float.round(Enum.sum(Enum.map(compared, &abs(&1["error"]))) / length(compared), 1)
+        )
+    }
   end
 
   @doc "Compare a (string-keyed) prediction result with an observation."

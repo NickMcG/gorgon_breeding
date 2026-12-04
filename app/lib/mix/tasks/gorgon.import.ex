@@ -1,16 +1,19 @@
 defmodule Mix.Tasks.Gorgon.Import do
-  @shortdoc "Import genome exports, tracking CSVs and horse stats"
+  @shortdoc "Import genome exports, tracking CSVs, horse stats and the mating log"
   @moduledoc """
   Imports into the registry. Safe to re-run.
 
       mix gorgon.import [--exports DIR] [--tracking DIR] [--stats FILE]
-                        [--only exports,tracking,stats] [--archive-wild]
+                        [--matings FILE] [--only exports,tracking,stats,matings]
+                        [--archive-wild]
 
   Defaults:
 
     * `--exports`: the game's Reports folder (only read)
     * `--tracking`: `../docs/data` (selector_combos.csv, horn_combos.csv)
     * `--stats`: `../docs/data/horse_stats.csv`
+    * `--matings`: `../docs/data/matings.csv` (recorded chances are checked
+      against the mating formulas)
 
   `--archive-wild` moves an uncaptured wild horse export
   (`Genes_WildHorse.txt`) into the repo's gitignored `archive/wild_horses/`
@@ -27,6 +30,7 @@ defmodule Mix.Tasks.Gorgon.Import do
     exports: :string,
     tracking: :string,
     stats: :string,
+    matings: :string,
     only: :string,
     archive_wild: :boolean
   ]
@@ -48,6 +52,7 @@ defmodule Mix.Tasks.Gorgon.Import do
         want.("exports") && (opts[:exports] || Application.fetch_env!(:gorgon, :reports_dir)),
       tracking: want.("tracking") && (opts[:tracking] || docs),
       stats: want.("stats") && (opts[:stats] || Path.join(docs, "horse_stats.csv")),
+      matings: want.("matings") && (opts[:matings] || Path.join(docs, "matings.csv")),
       archive_dir: opts[:archive_wild] && Application.fetch_env!(:gorgon, :wild_archive_dir)
     ]
 
@@ -56,6 +61,7 @@ defmodule Mix.Tasks.Gorgon.Import do
 
     report = Gorgon.Importer.run(import_opts)
     print(report)
+    for notice <- Gorgon.Learning.pending_notices(), do: Mix.shell().info("[notice] " <> notice)
     if Report.messages(report, :error) != [], do: exit({:shutdown, 1})
   end
 

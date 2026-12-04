@@ -29,6 +29,13 @@ Full design doc (source of truth for decisions): docs/design.md
   (`Genes_<Entity>.txt`). The app only reads this folder, except that uncaptured
   wild horse exports (`Genes_WildHorse.txt`) are archived after import so the
   game can export the next one. Never delete anything there.
+- Game screenshots: `~/Library/Application Support/unity.Elder Game.Project Gorgon/Screenshots`
+  (`Gorgon-<UTC timestamp>Z.png`, 3456x2168, also holds non-horse shots). After a
+  stable-preview screenshot is imported with no low-confidence flags, it is moved to
+  the macOS Trash (recoverable). Flagged shots and non-horse shots are never moved.
+  Preview standard: beige background, normal light, settings menu closed, stable
+  window tall enough to show all seven stats. A 197 shot each session checks scale
+  (197 width = 167 px in the 751x462 preview panel).
 - Sample exports + stats: `~/Dropbox/Mac/Documents/Code/gorgon_genetics/sample_data`
   (17 full genomes, `horses.csv`, `horn_combos.csv`, `selector_combos.csv`).
 - Gene definitions: `~/Dropbox/Mac/Documents/Code/gorgon_genetics/gene_definitions`
@@ -57,14 +64,26 @@ export of a horse only fills `?` positions; known positions never change.
   (fits all 33 labelled horses). Statehelm likely next, threshold 15-17. Rest unknown.
 - Stats are fixed at birth. Stat effects are on every chromosome except CR 4.
   Count genes on CR 1-8 plus the active breed's 4 chromosomes:
-  `stat = clamp(0, 100, base[breed][stat] + ~4 * (positive - negative))`
-  (15-horse fit: +4.13 / -3.31 per gene, typical error 3.5). Bases:
-  Standardbred T20 To21 R12 E40 F38 I5 V17; Plateau Pony Temperament <= -36
-  (cap 30), To5 R43 E7 F42 I6 V13; Statehelm T20 To36 R28 E17 F23 I11 V15.
-  Calico/Blanketed bases come from one horse each (unverified).
+  `stat = clamp(0, cap, base[breed][stat] + w[stat] * (positive - negative))`.
+  Active fit #3 (19 horses, 2026-12-04): w = T 4.89, To 4.05, R 3.94, E 3.37,
+  F 4.56, I 3.33, V 5.11; out-of-sample error 4.13. Bases: Standardbred T23 To28
+  R19 E47 F43 I12 V18; Plateau Pony T <= -34 (cap 30) To12 R50 E20 F45 I16 V11;
+  Statehelm T25 To44 R34 E25 F28 I15 V22. Calico/Blanketed bases come from one
+  horse each (unverified).
 - Virility (male) and Fertility (female) are the same stat.
 - Parentage: a zero-conflict parent pair identifies parents reliably
   (220 = 188 x 207, 221 = 188 x St Female, 223 = 188 x 220, 224 = 188 x 221).
+- The stable preview shows Father/Mother only for parents still in the game's
+  records: 201's father is 188 and 207's mother is Wild Horse Female 02B1 (the other
+  parent is not shown). Both have 0 single-parent conflicts.
+- Mating chance (verified 2026-12-04, 12/12 readings exact, sires 188 and 223 with
+  six mares; V = sire Virility, F = dam Fertility):
+  `success% = 42 + (V + F)/4`, `male% = 50 + (V - F)/2`.
+  The game shows both when a pair is picked, without committing; readings are in
+  docs/data/matings.csv (result `checked`). Untested: whether either is capped at
+  high values (197 x 201 would be 78.75 / 61.50).
+- Matings can fail: 197 x 199 and 226 x 201 produced no foal on 2026-12-04 (the
+  draw is random). Failures before that date were not recorded.
 
 ## Open hypotheses (not verified)
 
@@ -81,7 +100,7 @@ export of a horse only fills `?` positions; known positions never change.
 ## Stable state (2026-12-03)
 
 - Per-horse sex, breed, parents and in-game stats: docs/data/horse_stats.csv
-  (199 and 223 stats not yet recorded). Genomes are in sample_data.
+  (all active horses recorded as of 2026-12-04). Genomes are in sample_data.
 - Free stable slots: about 4 after the 2026-12-03 releases (confirm with Nick).
   Released 2026-12-03: 211, 218, 210, 215 (weak males; none carried an allele
   unique in the stable). 4 slots freed. Keep 207 (mares are scarce) and all four wild horses
@@ -111,6 +130,11 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
 - Watch: 226 Virility +10 over prediction (197 was also under-predicted on
   Virility); Friendliness came in +4 on both foals.
 - These two foals are good regression fixtures for the engine.
+- Second out-of-sample check (2026-12-04): 199 and 223 stats, also outside the
+  15-horse fit. Mean absolute error 3.7. Friendliness was again under-predicted
+  (199 +10, 223 +4): 4 of 4 out-of-sample horses came in high. Virility was
+  over-predicted on both (199 -2, 223 -4), so the Virility pattern is not
+  consistent. Check per-stat bias in the Phase 3 refit.
 
 ## Build phases
 
@@ -122,7 +146,21 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    `mix gorgon.backtest`. Saved predictions are compared with the foal on import.
    Back-test 2026-12-04: breed guess right 5/6; stats inside 10-90% range 24/35
    (ranges too narrow: they use the in-sample error 3.5; out-of-sample is ~6).
-3. Learning (stat fit, breed thresholds, trait pattern finder, versioned `model_fit`).
+3. Learning (branch phase3/learning): `mix gorgon.fit [--dry-run|--list|--activate ID]`
+   refits stats (floor/cap readings as bounds; error = leave-one-horse-out).
+   2026-12-04 refits on 19 horses: fit #2 one global weight (+4.355 / -3.083,
+   out-of-sample 4.66); fit #3 one weight per stat (T 4.89, To 4.05, R 3.94,
+   E 3.37, F 4.56, I 3.33, V 5.11; out-of-sample 4.13, back-test 34/42). The first
+   out-of-sample estimate of ~6 (from two wild horses) was too pessimistic.
+   No breed-wide Statehelm Ruggedness penalty: 3 of 4 Statehelms agree, Wild Horse
+   St Female is ~17 low on her own. Gene table: no position trades a + in one stat
+   for a + in another, so one genome maximises every stat at once; the model puts
+   every Standardbred stat's ceiling above 100. Fit #3 activated 2026-12-04 (Nick).
+   A breed comparison command (bases, gene counts, ceilings) is deferred to a later
+   phase. `mix gorgon.import` now also reads docs/data/matings.csv (checks shown
+   chances against the formulas); `mix gorgon.predict` shows mating chances.
+   Still to do: breed thresholds, trait pattern finder (horns), screenshot importer
+   (size, stats, crops).
 4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

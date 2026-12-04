@@ -1,12 +1,13 @@
 defmodule Mix.Tasks.Gorgon.Backtest do
   @shortdoc "Predict every foal with known parents and compare with the game"
   @moduledoc """
-      mix gorgon.backtest [--samples N] [--seed N]
+      mix gorgon.backtest [--samples N] [--seed N] [--fit ID]
 
   For each foal with recorded parents: the breed chance given to the real
   breed, whether the guess was right, and each stat's actual value against
   the predicted mean and 10-90% range. `genome` is the model applied to the
   foal's own genome (model error only, no inheritance uncertainty).
+  `--fit ID` uses that model fit instead of the active one.
   """
   use Mix.Task
 
@@ -16,9 +17,17 @@ defmodule Mix.Tasks.Gorgon.Backtest do
 
   @impl true
   def run(args) do
-    {opts, _, _} = OptionParser.parse(args, strict: [samples: :integer, seed: :integer])
+    {opts, _, _} =
+      OptionParser.parse(args, strict: [samples: :integer, seed: :integer, fit: :integer])
+
     Mix.Task.run("app.start")
     Logger.configure(level: :info)
+
+    opts =
+      case Keyword.pop(opts, :fit) do
+        {nil, opts} -> opts
+        {id, opts} -> Keyword.put(opts, :fit, Gorgon.Repo.get!(Gorgon.Registry.ModelFit, id))
+      end
 
     rows = Gorgon.Engine.backtest(opts)
     info = fn msg -> Mix.shell().info(msg) end
@@ -39,19 +48,12 @@ defmodule Mix.Tasks.Gorgon.Backtest do
       end
     end
 
-    compared = for r <- rows, {_, s} <- r.outcome["stats"], Map.has_key?(s, "inside"), do: s
-    inside = Enum.count(compared, & &1["inside"])
-
-    mae =
-      if compared == [],
-        do: 0,
-        else: Enum.sum(Enum.map(compared, &abs(&1["error"]))) / length(compared)
-
+    t = Gorgon.Engine.backtest_summary(rows)
     info.("")
 
     info.(
-      "#{length(rows)} foals; breed guess right #{Enum.count(rows, & &1.outcome["guess_correct"])}/#{length(rows)}; " <>
-        "stats inside range #{inside}/#{length(compared)}; mean abs error #{Float.round(mae * 1.0, 1)}"
+      "#{t.foals} foals; breed guess right #{t.guess_right}/#{t.foals}; " <>
+        "stats inside range #{t.inside}/#{t.compared}; mean abs error #{t.mae}"
     )
   end
 end

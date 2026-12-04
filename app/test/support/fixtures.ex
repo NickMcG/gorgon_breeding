@@ -1,5 +1,5 @@
 defmodule Gorgon.Fixtures do
-  @moduledoc "Nick's real files, frozen on 2026-12-03."
+  @moduledoc "Nick's real files, frozen on 2026-12-03 (matings.csv on 2026-12-04)."
 
   alias Gorgon.Genetics.ExportParser
   alias Gorgon.Species.Horse
@@ -8,6 +8,7 @@ defmodule Gorgon.Fixtures do
   def exports_dir, do: path("exports")
   def tracking_dir, do: path("tracking")
   def stats_csv, do: path("horse_stats.csv")
+  def matings_csv, do: path("matings.csv")
 
   @doc "%{entity => states} for every fixture export."
   def genomes do
