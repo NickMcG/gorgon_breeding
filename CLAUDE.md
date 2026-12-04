@@ -187,7 +187,7 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    A breed comparison command (bases, gene counts, ceilings) is deferred to a later
    phase. `mix gorgon.import` now also reads docs/data/matings.csv (checks shown
    chances against the formulas); `mix gorgon.predict` shows mating chances.
-   Breeds fit #4 (inactive until Nick approves): every feasible order; a predicted
+   Breeds fit #4 (activated 2026-12-04, Nick): every feasible order; a predicted
    breed is `rule` only when all orders agree. `mix gorgon.traits horn|antler`:
    trait pattern finder. `mix gorgon.screenshots [--keep|--dry-run|--recheck-flagged]`:
    screenshot importer (Swift helper app/priv/native/preview_scan.swift, built on

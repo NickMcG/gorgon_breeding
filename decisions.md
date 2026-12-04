@@ -163,3 +163,10 @@
 **Reasoning:** The thresholds separate the 2026-12-04 shots cleanly: clean beige/black shots have weak-edge 0.02-0.07 and almost no stray pixels; pale ponies on beige are 0.33-0.58. Width is the stable size measure (unchanged across backgrounds, light and window size); height is recorded but noisy because the idle animation moves the head.
 
 ---
+## 2026-12-04 — Breeds fit #4 activated
+
+**Decision:** Nick activated breeds fit #4 (all 25 priority orders consistent with 35 labelled horses). Predictions now label a breed `rule` only when every feasible order agrees.
+
+**Reasoning:** Approved by Nick after reviewing the fit; it never claims a breed order the data doesn't support.
+
+---
