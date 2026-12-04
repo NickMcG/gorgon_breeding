@@ -102,5 +102,22 @@ defmodule Gorgon.Species.Horse do
   def region({:switch, breed_name}),
     do: Layout.range(@layout, breed(breed_name).switch_chromosome)
 
+  @doc """
+  Horns and antlers (hypothesis, from the gene table's "Horn" appearance
+  genes): CR 8 in every horse, plus positions 29-42 of the active breed's
+  4th chromosome.
+  """
+  @impl true
+  def trait_blocks(trait, breed_name) when trait in ["horn", "antler"] do
+    cr8 = %{"CR 8" => Layout.range(@layout, 8)}
+
+    case breed_name && breed(breed_name) do
+      nil -> cr8
+      b -> Map.put(cr8, "#{b.name} horn", Layout.range(@layout, fourth(b), 29, 42))
+    end
+  end
+
+  def trait_blocks(_trait, _breed), do: %{}
+
   defp fourth(%{chromosomes: [_, _, _, c]}), do: c
 end

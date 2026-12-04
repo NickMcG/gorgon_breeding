@@ -128,3 +128,10 @@
 **Reasoning:** The data fixes Standardbred's threshold (12) but not its position: Statehelm or Calico may be checked before it. Keeping every consistent order, rather than picking one, means predictions never claim more than the data supports, and new labelled horses narrow the set automatically on the next refit. Also corrects the earlier claim that Standardbred is checked first.
 
 ---
+## 2026-12-04 — Horn pattern finder: rule families, trials per horse, `horns` column
+
+**Decision:** `mix gorgon.traits horn|antler` tests three rule families against every trial: one position expressed/recessive, two such conditions together, and at least k positions of a block. The profile's `trait_blocks/2` limits rules to CR 8 plus the horse's own breed horn block (positions 29-42 of its 4th chromosome). Unknown positions never eliminate a rule. Trials are merged per horse (its full current genome). `horse_stats.csv` gained a `horns` column (none/horns/antlers) that becomes horn and antler trials; the 15 active horses were set to `none` from the 2026-12-04 screenshots. Surviving single-position rules are listed with male and female carriers in the stable.
+
+**Reasoning:** With no success yet, failures can only narrow the field; showing who could test each surviving rule is the useful output until Phase 4 can plan the crosses. A per-horse column keeps new foals in the trials without editing horn_combos.csv. Rules outside these families are not tested, which the output and CLAUDE.md say.
+
+---

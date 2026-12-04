@@ -1,12 +1,14 @@
 defmodule Gorgon.Importer.Stats do
   @moduledoc """
   Imports `horse_stats.csv`: sex, status, parents and what the game showed
-  (breed, stats, height vs a reference horse, visuals). Blank cells leave
-  existing values alone.
+  (breed, stats, height vs a reference horse, visuals, horns). Blank cells
+  leave existing values alone.
   """
 
   alias Gorgon.Importer.{CSV, Report}
   alias Gorgon.Registry
+  alias Gorgon.Registry.TraitTrial
+  alias Gorgon.Repo
 
   @stats ~w(temperament toughness ruggedness enthusiasm friendliness intelligence virility)
   @visuals ~w(coat markings mane effects notes)
@@ -36,7 +38,9 @@ defmodule Gorgon.Importer.Stats do
 
     with {:ok, horse} <- Registry.upsert_horse(name, horse_attrs(rec)),
          {:ok, _} <- Registry.upsert_observation(horse.id, observation_attrs(rec, height_col)) do
-      Report.count(report, :stat_rows)
+      report
+      |> Report.count(:stat_rows)
+      |> record_horns(horse, blank(rec["horns"]))
     else
       {:error, %Ecto.Changeset{} = cs} -> Report.error(report, "#{name}: #{inspect(cs.errors)}")
     end
@@ -67,6 +71,49 @@ defmodule Gorgon.Importer.Stats do
 
       {:error, %Ecto.Changeset{} = cs} ->
         Report.error(report, "#{rec["name"]}: #{inspect(cs.errors)}")
+    end
+  end
+
+  # `horns`: none | horns | antlers. Each becomes a trial for both traits
+  # (a horse with horns has no antlers), tied to the horse's latest genome
+  # snapshot; skipped until the horse has one.
+  @horn_values %{"none" => {false, false}, "horns" => {true, false}, "antlers" => {false, true}}
+
+  defp record_horns(report, _horse, nil), do: report
+
+  defp record_horns(report, horse, value) do
+    case {Map.fetch(@horn_values, String.downcase(value)), Registry.list_genomes(horse.id)} do
+      {:error, _} ->
+        Report.error(report, "#{horse.name}: horns must be none, horns or antlers (got #{value})")
+
+      {{:ok, _}, []} ->
+        Report.warn(report, "#{horse.name}: horns recorded but no genome yet; trial skipped")
+
+      {{:ok, {horn, antler}}, genomes} ->
+        genome = List.last(genomes)
+
+        Enum.reduce([{"horn", horn}, {"antler", antler}], report, fn {trait, present}, report ->
+          case Repo.get_by(TraitTrial, trait: trait, genome_id: genome.id) do
+            nil ->
+              Repo.insert!(%TraitTrial{
+                species: genome.species,
+                trait: trait,
+                horse_id: horse.id,
+                genome_id: genome.id,
+                present: present,
+                source: "horse_stats_csv"
+              })
+
+              Report.count(report, :trait_trials)
+
+            %TraitTrial{present: ^present} ->
+              report
+
+            trial ->
+              trial |> Ecto.Changeset.change(present: present) |> Repo.update!()
+              Report.count(report, :trait_trials_changed)
+          end
+        end)
     end
   end
 

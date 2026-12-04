@@ -9,9 +9,9 @@ defmodule Gorgon.Learning do
   alias Gorgon.Engine
   alias Gorgon.Engine.{BreedRule, StatModel}
   alias Gorgon.Genetics.{Genome, Layout}
-  alias Gorgon.Learning.{BreedOrder, StatFit}
+  alias Gorgon.Learning.{BreedOrder, StatFit, TraitFinder}
   alias Gorgon.Registry
-  alias Gorgon.Registry.{ModelFit, Observation}
+  alias Gorgon.Registry.{ModelFit, Observation, TraitTrial}
   alias Gorgon.Repo
 
   @profile Gorgon.Species.Horse
@@ -199,6 +199,75 @@ defmodule Gorgon.Learning do
     do: Enum.map(orders, fn o -> Enum.map(o, fn [b, lo, hi] -> {b, lo, hi} end) end)
 
   def breed_orders(_), do: nil
+
+  @doc """
+  One trial per horse for `trait`: its merged genome, whether the trait was
+  present, and the position blocks the profile says the trait can use for
+  that horse's breed. Contradicting trials for one horse are returned in
+  `conflicts` and left out.
+  """
+  def trait_dataset(trait, profile \\ @profile) do
+    by_horse =
+      from(t in TraitTrial,
+        where: t.trait == ^trait and t.species == ^profile.name(),
+        preload: :horse
+      )
+      |> Repo.all()
+      |> Enum.group_by(& &1.horse)
+
+    {ok, conflicts} =
+      Enum.split_with(by_horse, fn {_, ts} ->
+        ts |> Enum.map(& &1.present) |> Enum.uniq() |> length() == 1
+      end)
+
+    trials =
+      for {horse, [t | _]} <- ok, states = Registry.current_states(horse.id), states do
+        obs = Registry.get_observation(horse.id)
+        breed = obs && obs.breed_shown
+
+        %{
+          horse: horse.name,
+          breed: breed,
+          present: t.present,
+          states: states,
+          blocks: profile.trait_blocks(trait, breed)
+        }
+      end
+
+    %{trials: trials, conflicts: Enum.map(conflicts, fn {h, _} -> h.name end)}
+  end
+
+  @doc """
+  Trait pattern finder over the registry, plus which active horses carry the
+  alleles each surviving single-position rule needs.
+  """
+  def find_trait(trait, opts \\ [], profile \\ @profile) do
+    %{trials: trials, conflicts: conflicts} = trait_dataset(trait, profile)
+
+    result =
+      TraitFinder.run(
+        trials,
+        Keyword.put(opts, :mixed_expresses_dominant, profile.mixed_expresses_dominant?())
+      )
+
+    horses =
+      for h <- Registry.list_horses(species: profile.name()),
+          h.status == "active",
+          states = Registry.current_states(h.id),
+          states && Genome.complete?(states),
+          do: h
+
+    active = for h <- horses, do: {h.name, Registry.current_states(h.id)}
+    sex = Map.new(horses, &{&1.name, &1.sex})
+
+    singles =
+      Enum.map(result.singles, fn %{rule: {:single, i, c}} = s ->
+        carriers = for name <- TraitFinder.carriers(i, c, active), do: {name, sex[name]}
+        Map.put(s, :carriers, carriers)
+      end)
+
+    Map.merge(result, %{singles: singles, conflicts: conflicts, trait: trait})
+  end
 
   @doc "Make fit `id` the active one for its species and kind."
   def activate(id) do

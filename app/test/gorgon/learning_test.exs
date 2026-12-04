@@ -72,6 +72,20 @@ defmodule Gorgon.LearningTest do
     assert result["model_version"] == fit.version
   end
 
+  # CLAUDE.md: 08B2, 08C1 and 08E1 are D in every horse, so "recessive
+  # there" is still a possible horn rule that no horse in the stable can test.
+  test "horn finder: the always-dominant CR 8 positions stay untested" do
+    r = Learning.find_trait("horn", pairs: false)
+    # horn_combos.csv horses only: the frozen fixture has no `horns` column.
+    assert r.trials == 37
+    assert r.successes == 0
+
+    for coord <- ~w(08B2 08C1 08E1) do
+      {:ok, i} = Gorgon.Genetics.Layout.index_of_coord(Gorgon.Species.Horse.layout(), coord)
+      assert %{carriers: []} = Enum.find(r.singles, &(&1.rule == {:single, i, :recessive}))
+    end
+  end
+
   test "activating an unknown fit fails" do
     assert {:error, :not_found} = Learning.activate(999_999)
   end

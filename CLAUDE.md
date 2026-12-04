@@ -97,9 +97,25 @@ export of a horse only fills `?` positions; known positions never change.
   first 3 Standardbreds but got both later same-breed pairs backwards
   (211 > 218 and 210 > 215 in height). Likely position-weighted. Height is
   recorded as relative comparisons; see docs/data/horse_stats.csv.
-- Horns ("Horn": CR 8 + breed 4th chromosome positions 29-42): 59 failures,
-  no successes. 08B2, 08C1, 08E1 are D in every horse, but ~13% of positions
-  are fixed stable-wide, so this is weak evidence.
+- Horns ("Horn": CR 8 + active breed's 4th chromosome positions 29-42, the gene
+  table's 160 "Horn" genes): no success yet. `mix gorgon.traits horn --breed
+  Standardbred` (2026-12-04, 40 horses, all failures) leaves for a Standardbred:
+  recessive at 08B2, 08C1 or 08E1 (no carrier anywhere in the stable: would need
+  an outside horse); recessive at 12H4 (carriers incl. male Bl Male), 12I1, 12I2
+  or 12J3 (mare carriers only); or a switch-like rule needing >= 13 of 14
+  Standardbred horn positions expressed. Rules outside these families (one
+  position, two together, at least k of a block) are not tested.
+  Record each horse's result in horse_stats.csv `horns` (none/horns/antlers).
+- Headgear may be breed-specific (Nick's sightings, unverified): deer antlers on
+  Ilmarian, moose-like antlers on Kurbone, unicorn horns on Standardbred or
+  Statehelm (not sure which). Fits the per-breed horn blocks: each breed's block
+  may encode its own headgear, so for a Standardbred the target is likely a
+  unicorn horn, decided by CR 8 + the Standardbred block (12H1-12K2).
+- Antlers: Nick bought an antlered Ilmarian (2026-12-04). Bought horses show no
+  genes and cannot be bred, so it gives no trial; it only shows antlers occur on
+  Ilmarians. Unknown whether antlers are possible on other breeds. No Ilmarian in
+  the stable (Ilmarian switch CR 17, horn block 20H1-20K2). Options: ask the seller
+  for its gene export; capture a wild antlered horse (captured horses show genes).
 - Calico "+2 per stat increase" is untested (one Calico).
 
 ## Stable state (2026-12-03)
@@ -165,8 +181,8 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    phase. `mix gorgon.import` now also reads docs/data/matings.csv (checks shown
    chances against the formulas); `mix gorgon.predict` shows mating chances.
    Breeds fit #4 (inactive until Nick approves): every feasible order; a predicted
-   breed is `rule` only when all orders agree. Still to do: trait pattern finder
-   (horns), screenshot importer (size, stats, crops).
+   breed is `rule` only when all orders agree. `mix gorgon.traits horn|antler`:
+   trait pattern finder. Still to do: screenshot importer (size, stats, crops).
 4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).
