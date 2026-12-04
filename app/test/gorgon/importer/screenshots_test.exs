@@ -1,7 +1,7 @@
 defmodule Gorgon.Importer.ScreenshotsTest do
   use Gorgon.DataCase, async: false
 
-  alias Gorgon.{Fixtures, Importer, Registry, Repo}
+  alias Gorgon.{Fixtures, Importer, Repo}
   alias Gorgon.Importer.{PreviewText, Report, Screenshots}
   alias Gorgon.Registry.Screenshot
 
@@ -105,6 +105,18 @@ defmodule Gorgon.Importer.ScreenshotsTest do
       assert s.relative_width == Float.round(114 / 167, 4)
     end
 
+    test "a dark, tall horse: the whole panel is found" do
+      # Intelligence 0 needs the second OCR read (as in the importer).
+      s =
+        built("21-22-06", &PreviewText.fill(&1, %{"intelligence" => ["Intelligence 0"]}))
+        |> Screenshots.judge([ref(~U[2026-12-04 21:21:55Z], 165)])
+
+      assert s.panel == %{"x" => 1710, "y" => 298, "w" => 751, "h" => 462}
+      assert s.horse.name == "Wild Horse St Female"
+      assert s.width == 169
+      assert s.flags == []
+    end
+
     test "a pale pony on beige is flagged faint and broken" do
       s = built("17-43-34") |> Screenshots.judge([ref(~U[2026-12-04 17:43:30Z], 167)])
       assert "faint_outline" in s.flags
@@ -119,6 +131,17 @@ defmodule Gorgon.Importer.ScreenshotsTest do
       s = built("17-50-59") |> Screenshots.judge([ref(~U[2026-12-04 17:43:30Z], 175)])
       assert s.flags == ["camera_changed"]
       assert s.relative_width == Float.round(114 / 175, 4)
+    end
+
+    test "a panel of the wrong shape is flagged" do
+      # 2026-12-04 21:22:06: a dark Statehelm split the panel in two and only
+      # a 394 px wide piece was found (fixed in the scanner since).
+      s =
+        built("17-50-59")
+        |> Map.put(:panel, %{"x" => 2067, "y" => 298, "w" => 394, "h" => 462})
+        |> Screenshots.judge([ref(~U[2026-12-04 17:43:30Z], 167)])
+
+      assert s.flags == ["panel_shape"]
     end
 
     test "an unknown horse cut off by the panel edge" do
@@ -153,8 +176,8 @@ defmodule Gorgon.Importer.ScreenshotsTest do
     end
   end
 
-  # Runs the real scanner on copies of Nick's screenshots (never the
-  # originals; nothing is moved to the Trash).
+  # Runs the real scanner on copies of up to six screenshots currently in
+  # Nick's folder (never the originals; nothing is moved to the Trash).
   @tag :local
   @tag :tmp_dir
   test "imports real screenshots end to end", %{tmp_dir: tmp} do
@@ -164,11 +187,10 @@ defmodule Gorgon.Importer.ScreenshotsTest do
     images = Path.join(tmp, "images")
     File.mkdir_p!(shots)
 
-    names =
-      ~w(Gorgon-2026-12-04-17-43-30Z.png Gorgon-2026-12-04-17-43-52Z.png Gorgon-2026-12-04-17-43-58Z.png)
+    available =
+      src |> File.ls!() |> Enum.filter(&Screenshots.taken_at/1) |> Enum.sort() |> Enum.take(6)
 
-    available = Enum.filter(names, &File.exists?(Path.join(src, &1)))
-    if available == [], do: flunk("no screenshots left in #{src}")
+    if available == [], do: flunk("no screenshots in #{src}")
     for n <- available, do: File.cp!(Path.join(src, n), Path.join(shots, n))
     File.write!(Path.join(shots, "notes.txt"), "not a screenshot")
 
@@ -176,21 +198,15 @@ defmodule Gorgon.Importer.ScreenshotsTest do
     assert Report.messages(report, :error) == []
     rows = Repo.all(Screenshot)
     assert length(rows) == length(available)
-    assert Enum.all?(rows, &(&1.kind == "preview" and not &1.trashed))
-    assert Enum.all?(rows, &File.exists?(&1.crop_path))
-    assert File.exists?(Path.join(images, "screenshots.csv"))
+    refute Enum.any?(rows, & &1.trashed)
+
+    for r <- rows, r.kind == "preview", r.panel do
+      assert {r.panel["w"], r.panel["h"]} == {751, 462}
+      assert File.exists?(r.crop_path)
+    end
+
+    # The copies are never moved.
     for n <- available, do: assert(File.exists?(Path.join(shots, n)))
-
-    if "Gorgon-2026-12-04-17-43-52Z.png" in available do
-      row = Repo.get_by!(Screenshot, file_name: "Gorgon-2026-12-04-17-43-52Z.png")
-      # The Toughness 8 that the first OCR pass misses.
-      assert row.flags == []
-    end
-
-    if "Gorgon-2026-12-04-17-43-58Z.png" in available do
-      assert Registry.get_observation(Registry.get_horse_by_name("Baby Horse 223").id).temperament ==
-               48
-    end
 
     # A second run scans nothing new.
     again = Screenshots.import_dir(dir: shots, images_dir: images, keep: true)

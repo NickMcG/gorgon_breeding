@@ -213,7 +213,13 @@ defmodule Gorgon.Importer.Screenshots do
 
   defp reference, do: Application.get_env(:gorgon, :preview_reference, {"Baby Horse 197", 167})
 
-  defp outline_flags, do: ~w(no_panel no_horse_outline faint_outline broken_outline touches_edge)
+  defp outline_flags,
+    do: ~w(no_panel panel_shape no_horse_outline faint_outline broken_outline touches_edge)
+
+  # The preview panel is 751x462 at every stable window size seen so far; a
+  # different shape means part of it was mistaken for something else.
+  @panel_aspect 751 / 462
+  @aspect_tolerance 0.03
 
   defp outline_problems(s) do
     sil = s.silhouette
@@ -222,6 +228,9 @@ defmodule Gorgon.Importer.Screenshots do
     cond do
       panel == nil ->
         ["no_panel"]
+
+      abs(panel["w"] / panel["h"] / @panel_aspect - 1) > @aspect_tolerance ->
+        ["panel_shape"]
 
       sil == nil ->
         ["no_horse_outline"]

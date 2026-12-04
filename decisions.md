@@ -170,3 +170,10 @@
 **Reasoning:** Approved by Nick after reviewing the fit; it never claims a breed order the data doesn't support.
 
 ---
+## 2026-12-04 — Panel detection tolerates tall dark horses; panel shape check
+
+**Decision:** A column now counts as part of the preview panel when 1/20 of the band's rows match the background (was 1/4). Any panel whose aspect ratio differs from 751x462 by more than 3% is flagged `panel_shape`.
+
+**Reasoning:** Wild Horse St Female (dark, tall) covered over three quarters of the middle columns, splitting the panel; the importer then missed the info text and called the shot "not a stable preview". With the change every current shot finds the full 751x462 panel and St Female measures 169 px, as before. The shape flag makes any future split visible instead of silent.
+
+---

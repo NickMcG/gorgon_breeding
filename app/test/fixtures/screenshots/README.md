@@ -8,3 +8,4 @@ Output of `preview_scan analyze` on Nick's screenshots of 2026-12-04
 - 17-50-59: Baby Horse 188 on black: clean, width 114
 - 19-48-46: Baby Horse 1267 (bought antlered Ilmarian, not in the registry):
   antlers cut off by the panel top
+- 21-22-06: Wild Horse St Female (dark, tall) on beige: once split the panel in two

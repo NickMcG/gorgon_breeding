@@ -77,7 +77,7 @@ func diff(_ p: [UInt8], _ i: Int, _ c: [Int]) -> Int {
 
 // Largest axis-aligned block of one background colour: rows with many
 // matching pixels form bands; within a band, columns that match in at least
-// a quarter of the band's rows form the panel (the horse covers the rest).
+// a twentieth of the band's rows form the panel (the horse covers the rest).
 func findPanel(_ p: [UInt8], _ w: Int, _ h: Int) -> (Rect, [Int])? {
   var best: (Rect, [Int], Int)? = nil
   for bg in backgrounds {
@@ -99,11 +99,14 @@ func findPanel(_ p: [UInt8], _ w: Int, _ h: Int) -> (Rect, [Int])? {
       for yy in y0..<y1 {
         for x in 0..<w where diff(p, (yy * w + x) * 4, bg) <= 12 { colCount[x] += 1 }
       }
+      // A column belongs to the panel if a twentieth of the band's rows
+      // match: a tall, dark horse can cover nearly a whole column.
+      let minCol = max(1, bandH / 20)
       var x = 0
       while x < w {
-        guard colCount[x] >= bandH / 4 else { x += 1; continue }
+        guard colCount[x] >= minCol else { x += 1; continue }
         let x0 = x
-        while x < w && colCount[x] >= bandH / 4 { x += 1 }
+        while x < w && colCount[x] >= minCol { x += 1 }
         let bandW = x - x0
         if bandW >= w * 8 / 100 {
           let area = bandW * bandH
