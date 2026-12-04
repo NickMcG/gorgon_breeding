@@ -32,4 +32,9 @@ config :phoenix,
   sort_verified_routes_query_params: true
 
 # Tests never touch the real game folder or the repo archive.
-config :gorgon, reports_dir: "/nonexistent/reports", wild_archive_dir: "/nonexistent/archive"
+config :gorgon,
+  reports_dir: "/nonexistent/reports",
+  wild_archive_dir: "/nonexistent/archive",
+  screenshots_dir: "/nonexistent/screenshots",
+  horse_images_dir: "/nonexistent/horse_images",
+  trash_screenshots: false

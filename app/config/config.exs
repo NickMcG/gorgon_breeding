@@ -11,6 +11,14 @@ config :gorgon,
   reports_dir:
     Path.expand("~/Library/Application Support/unity.Elder Game.Project Gorgon/Reports"),
   wild_archive_dir: Path.expand("../../archive/wild_horses", __DIR__),
+  screenshots_dir:
+    Path.expand("~/Library/Application Support/unity.Elder Game.Project Gorgon/Screenshots"),
+  horse_images_dir: Path.expand("../../docs/data/horse_images", __DIR__),
+  native_build_dir: Path.expand("../_build/native", __DIR__),
+  # A shot of this horse each session sets the size scale; 167 px wide in the
+  # 751x462 preview panel at the original camera angle (2026-12-04).
+  preview_reference: {"Baby Horse 197", 167},
+  trash_screenshots: true,
   ecto_repos: [Gorgon.Repo],
   generators: [timestamp_type: :utc_datetime]
 

@@ -35,7 +35,12 @@ Full design doc (source of truth for decisions): docs/design.md
   the macOS Trash (recoverable). Flagged shots and non-horse shots are never moved.
   Preview standard: beige background, normal light, settings menu closed, stable
   window tall enough to show all seven stats. A 197 shot each session checks scale
-  (197 width = 167 px in the 751x462 preview panel).
+  (197 width = 167 px in the 751x462 preview panel). Plateau Ponies (pale) need the
+  black background: on beige their outline is flagged faint and measures 5-10% narrow.
+- Saved horse images: `docs/data/horse_images/<date>/` (half-size crop of panel +
+  info, silhouette mask) and `docs/data/horse_images/screenshots.csv` (one row per
+  imported preview: size relative to the session's 197 shot, stats read, flags). This
+  is the durable record once originals are in the Trash.
 - Sample exports + stats: `~/Dropbox/Mac/Documents/Code/gorgon_genetics/sample_data`
   (17 full genomes, `horses.csv`, `horn_combos.csv`, `selector_combos.csv`).
 - Gene definitions: `~/Dropbox/Mac/Documents/Code/gorgon_genetics/gene_definitions`
@@ -184,7 +189,12 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    chances against the formulas); `mix gorgon.predict` shows mating chances.
    Breeds fit #4 (inactive until Nick approves): every feasible order; a predicted
    breed is `rule` only when all orders agree. `mix gorgon.traits horn|antler`:
-   trait pattern finder. Still to do: screenshot importer (size, stats, crops).
+   trait pattern finder. `mix gorgon.screenshots [--keep|--dry-run|--recheck-flagged]`:
+   screenshot importer (Swift helper app/priv/native/preview_scan.swift, built on
+   first use; Vision OCR). Dry run 2026-12-04 on 25 shots: every stat read matched
+   horse_stats.csv (Vision skips lone digits; a second high-contrast read of the
+   label + value fixes them). Reference = median width of clean 197 shots within 3 h;
+   a 3-hour window can straddle a camera move, so take a 197 shot right after moving it.
 4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

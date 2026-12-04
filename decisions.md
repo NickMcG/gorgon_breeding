@@ -142,3 +142,24 @@
 **Reasoning:** Nick has seen different headgear on different breeds (deer antlers on Ilmarian, moose antlers on Kurbone, unicorn horns on Standardbred or Statehelm). If each breed's horn block decides its own style, any success is evidence for its own breed's block, so one combined trait uses every success.
 
 ---
+## 2026-12-04 — Screenshot importer: Swift helper, Elixir rules, CSV record
+
+**Decision:** Image work is a small Swift command (`app/priv/native/preview_scan.swift`, macOS frameworks only, compiled with `swiftc` on first use into `_build/native`). It finds the plain beige/black preview panel, measures the largest silhouette, runs Vision OCR on the info list, and can move a file to the Trash. Elixir (`Gorgon.Importer.Screenshots`) decides everything else: horse match, the session reference, flags, filling missing stats, saving crops. Each imported preview is appended to `docs/data/horse_images/screenshots.csv` next to its crop and mask.
+
+**Reasoning:** No Python/PIL or ffmpeg is available in the app's environment, and Vision is built in and reads the game font well. Keeping the thresholds in Elixir makes them testable from JSON fixtures. Originals go to the Trash, and the dev DB lives outside the repo, so the CSV plus crops are the only durable record of heights.
+
+---
+## 2026-12-04 — OCR fallbacks and name matching
+
+**Decision:** When a stat value is missing after the first OCR pass, the label + value box is read again from a 4x, black-on-white copy. When no panel is found, the whole image is read, so a preview with the menu open or in bright light is reported as a flagged preview (`no_panel`, `menu_open`) rather than passed over as unrelated. Horse names match exactly, or uniquely ignoring case and I/l (OCR reads "Cl" as "CI").
+
+**Reasoning:** In the 2026-12-04 shots Vision skipped 9 lone digits (0, 2, 3, 8). Reading the value cell alone at 4x recovered 3 of them, label + value 6, and label + value in high contrast all 9, each matching horse_stats.csv. Flags (not silent skips) for the other cases keep such files out of the Trash and visible to Nick.
+
+---
+## 2026-12-04 — Screenshot flags and the session reference
+
+**Decision:** A preview is flagged (kept, not moved to the Trash) for: no panel, no outline, faint outline (over 15% of non-background pixels within 60 of the background), broken outline (stray pieces over 2% of the area), touching the panel edge, menu open, unknown horse, stats not all read, stats or breed differing from the registry, no clean 197 shot within 3 hours, or 197's width differing from the 167 px baseline by more than 2 px (`camera_changed`). Parent differences are reported only.
+
+**Reasoning:** The thresholds separate the 2026-12-04 shots cleanly: clean beige/black shots have weak-edge 0.02-0.07 and almost no stray pixels; pale ponies on beige are 0.33-0.58. Width is the stable size measure (unchanged across backgrounds, light and window size); height is recorded but noisy because the idle animation moves the head.
+
+---

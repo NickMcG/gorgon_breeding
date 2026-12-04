@@ -1,0 +1,506 @@
+defmodule Gorgon.Importer.Screenshots do
+  @moduledoc """
+  Imports game screenshots (`Gorgon-YYYY-MM-DD-HH-MM-SSZ.png`).
+
+  Each new file is scanned (`Gorgon.Native.PreviewScan`). A stable preview
+  (the panel was found and the name and breed were read) is matched to a
+  horse; its silhouette is measured against the reference horse's shots in
+  the same session (within #{3} hours), its stats and breed are checked
+  against the registry (missing stats are filled in), and a half-size crop
+  and silhouette mask are saved under `horse_images_dir/<date>/`. Every
+  preview is also appended to `screenshots.csv` there, which is the durable
+  record once the original is gone.
+
+  Low-confidence reasons become `flags`. An imported preview with no flags is
+  moved to the macOS Trash (recoverable) unless `keep: true` or the
+  `:trash_screenshots` config is false. Flagged previews and other
+  screenshots are never moved. Every file is recorded so it is scanned once;
+  `recheck_flagged: true` scans flagged previews again.
+  """
+
+  require Logger
+
+  import Ecto.Query
+
+  alias Gorgon.Importer.{PreviewText, Report}
+  alias Gorgon.Native.PreviewScan
+  alias Gorgon.Registry
+  alias Gorgon.Registry.Screenshot
+  alias Gorgon.Repo
+
+  @file_re ~r/^Gorgon-(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)Z\.png$/
+  @session_seconds 3 * 3600
+  # Width change (px) of the reference horse that means the camera moved.
+  @camera_tolerance 2
+  # A silhouette whose pixels are mostly close to the background colour is
+  # hard to separate from it (e.g. a pale horse on beige).
+  @max_weak_edge 0.15
+  # Foreground pieces outside the main shape, as a share of its area.
+  @max_stray 0.02
+
+  @csv_columns ~w(file taken_at horse breed background width height reference_width relative_width relative_height) ++
+                 PreviewText.stats() ++ ~w(flags notes crop)
+
+  @doc """
+  Options: `:dir` (default config `:screenshots_dir`), `:images_dir`
+  (config `:horse_images_dir`), `:keep`, `:dry_run`, `:recheck_flagged`.
+  """
+  def import_dir(opts \\ [], report \\ Report.new()) do
+    dir = opts[:dir] || Application.fetch_env!(:gorgon, :screenshots_dir)
+    images = opts[:images_dir] || Application.fetch_env!(:gorgon, :horse_images_dir)
+
+    trash? =
+      Application.get_env(:gorgon, :trash_screenshots, false) and
+        not Keyword.get(opts, :keep, false)
+
+    dry? = Keyword.get(opts, :dry_run, false)
+
+    case File.ls(dir) do
+      {:error, reason} ->
+        Report.error(report, "#{dir}: #{:file.format_error(reason)}")
+
+      {:ok, names} ->
+        known = Map.new(Repo.all(Screenshot), &{&1.file_name, &1})
+
+        shots =
+          for name <- Enum.sort(names), taken = taken_at(name), taken != nil, do: {name, taken}
+
+        todo = Enum.filter(shots, fn {name, _} -> rescan?(known[name], opts) end)
+        report = Report.count(report, :screenshots_seen_before, length(shots) - length(todo))
+        tmp = Path.join(System.tmp_dir!(), "gorgon_scan_#{System.unique_integer([:positive])}")
+        File.mkdir_p!(tmp)
+
+        try do
+          {scans, report} =
+            Enum.map_reduce(todo, report, fn {name, taken}, report ->
+              scan(Path.join(dir, name), name, taken, tmp, report)
+            end)
+
+          scans = Enum.reject(scans, &is_nil/1)
+          refs = reference_shots(scans)
+
+          Enum.reduce(scans, report, fn s, report ->
+            s
+            |> judge(refs)
+            |> commit(known[s.file_name], images, dir, trash?, dry?, report)
+          end)
+        after
+          File.rm_rf(tmp)
+        end
+    end
+  end
+
+  defp rescan?(nil, _opts), do: true
+  defp rescan?(%Screenshot{kind: "preview", flags: [_ | _]}, opts), do: !!opts[:recheck_flagged]
+  defp rescan?(_, _), do: false
+
+  @doc "UTC time from a game screenshot file name, or nil for other files."
+  def taken_at(name) do
+    case Regex.run(@file_re, name) do
+      [_ | parts] ->
+        [y, mo, d, h, mi, s] = Enum.map(parts, &String.to_integer/1)
+
+        case NaiveDateTime.new(y, mo, d, h, mi, s) do
+          {:ok, ndt} -> DateTime.from_naive!(ndt, "Etc/UTC")
+          _ -> nil
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  # ---- scanning ------------------------------------------------------------
+
+  defp scan(path, name, taken, tmp, report) do
+    base = Path.rootname(name)
+    crop = Path.join(tmp, base <> ".jpg")
+    mask = Path.join(tmp, base <> ".png")
+
+    case PreviewScan.analyze(path, crop, mask) do
+      {:ok, json} ->
+        text = read_text(path, json)
+        {build(name, taken, json, text, crop, mask), report}
+
+      {:error, e} ->
+        {nil, Report.error(report, "#{name}: scan failed: #{inspect(e)}")}
+    end
+  end
+
+  defp read_text(path, json) do
+    parsed = PreviewText.parse(json["infoText"] || [])
+
+    with {stats, boxes} when boxes != [] <- Enum.unzip(parsed.retry),
+         {:ok, texts} <- PreviewScan.ocr(path, boxes) do
+      PreviewText.fill(parsed, Enum.zip(stats, texts))
+    else
+      _ -> parsed
+    end
+  end
+
+  @doc false
+  # A scan as plain data (also built directly by tests from JSON fixtures).
+  def build(name, taken, json, text, crop \\ nil, mask \\ nil) do
+    sil = json["silhouette"]
+    panel = json["panel"]
+    preview? = text.name != nil and text.breed != nil
+    labels = Enum.map(json["panelText"] ++ json["infoText"], & &1["text"])
+
+    %{
+      file_name: name,
+      taken_at: taken,
+      kind: if(preview?, do: "preview", else: "other"),
+      panel: panel,
+      background: background_name(json["background"]),
+      silhouette: sil,
+      width: sil && sil["width"],
+      height: sil && sil["height"],
+      text: text,
+      menu_open: Enum.any?(labels, &String.starts_with?(&1, "Use Bright")),
+      crop: crop,
+      mask: mask,
+      horse: if(preview?, do: find_horse(text.name))
+    }
+  end
+
+  defp background_name([0, 0, 0]), do: "black"
+  defp background_name([178, 156, 134]), do: "beige"
+  defp background_name(nil), do: nil
+  defp background_name(rgb), do: Enum.join(rgb, ",")
+
+  @doc """
+  Finds a horse by the name read from the screen. OCR confuses `l` and `I`
+  ("Wild Horse Cl Female" reads as "CI"), so a unique match ignoring that
+  (and case) is accepted.
+  """
+  def find_horse(nil), do: nil
+
+  def find_horse(name) do
+    Registry.get_horse_by_name(name) ||
+      case Enum.filter(Registry.list_horses(), &(fold(&1.name) == fold(name))) do
+        [horse] -> horse
+        _ -> nil
+      end
+  end
+
+  defp fold(name), do: name |> String.downcase() |> String.replace("l", "i") |> String.trim()
+
+  # ---- judging -------------------------------------------------------------
+
+  # Reference shots: previews of the reference horse with a clean outline,
+  # from this batch and from earlier imports.
+  defp reference_shots(scans) do
+    {ref_name, _} = reference()
+
+    earlier =
+      from(s in Screenshot,
+        join: h in assoc(s, :horse),
+        where: h.name == ^ref_name and s.kind == "preview" and not is_nil(s.width),
+        select: %{taken_at: s.taken_at, width: s.width, height: s.height, flags: s.flags}
+      )
+      |> Repo.all()
+      |> Enum.reject(fn r -> Enum.any?(r.flags, &(&1 in outline_flags())) end)
+
+    batch =
+      for s <- scans,
+          s.horse && s.horse.name == ref_name,
+          s.width,
+          outline_problems(s) == [],
+          do: %{taken_at: s.taken_at, width: s.width, height: s.height}
+
+    batch ++ earlier
+  end
+
+  defp reference, do: Application.get_env(:gorgon, :preview_reference, {"Baby Horse 197", 167})
+
+  defp outline_flags, do: ~w(no_panel no_horse_outline faint_outline broken_outline touches_edge)
+
+  defp outline_problems(s) do
+    sil = s.silhouette
+    panel = s.panel
+
+    cond do
+      panel == nil ->
+        ["no_panel"]
+
+      sil == nil ->
+        ["no_horse_outline"]
+
+      true ->
+        []
+        |> add_if(sil["weakEdgeFraction"] > @max_weak_edge, "faint_outline")
+        |> add_if(sil["strayPixels"] > @max_stray * sil["area"], "broken_outline")
+        |> add_if(
+          sil["top"] <= 0 or sil["left"] <= 0 or sil["right"] >= panel["w"] - 1 or
+            sil["bottom"] >= panel["h"] - 1,
+          "touches_edge"
+        )
+    end
+  end
+
+  @doc false
+  # Adds the session reference, relative size, flags and notes.
+  def judge(%{kind: "other"} = s, _refs), do: Map.merge(s, %{flags: [], notes: []})
+
+  def judge(s, refs) do
+    {_, baseline} = reference()
+
+    session =
+      Enum.filter(refs, &(abs(DateTime.diff(&1.taken_at, s.taken_at)) <= @session_seconds))
+
+    {ref_w, ref_h, ref_flags, ref_notes} =
+      case session do
+        [] ->
+          {baseline, nil, ["no_reference_shot"],
+           ["no clean shot of the reference horse within 3 hours; scale unchecked"]}
+
+        _ ->
+          w = median(Enum.map(session, & &1.width))
+          h = median(Enum.map(session, & &1.height))
+
+          if abs(w - baseline) > @camera_tolerance do
+            {w, h, ["camera_changed"],
+             [
+               "reference horse is #{w} px wide this session (baseline #{baseline}): camera moved?"
+             ]}
+          else
+            {w, h, [], []}
+          end
+      end
+
+    text = s.text
+    obs = s.horse && Registry.get_observation(s.horse.id)
+
+    stat_diffs =
+      for {stat, v} <- Enum.sort(text.stats),
+          old = obs && Map.get(obs, String.to_atom(stat)),
+          old != nil and old != v,
+          do: "#{stat} #{v} on screen, #{old} recorded"
+
+    breed_diff =
+      obs && obs.breed_shown && text.breed && obs.breed_shown != text.breed &&
+        "breed #{text.breed} on screen, #{obs.breed_shown} recorded"
+
+    parent_notes = if s.horse, do: parent_notes(s.horse, text), else: []
+
+    flags =
+      outline_problems(s)
+      |> Kernel.++(ref_flags)
+      |> add_if(s.menu_open, "menu_open")
+      |> add_if(s.horse == nil, "unknown_horse")
+      |> add_if(text.missing != [], "stats_incomplete")
+      |> add_if(stat_diffs != [], "stats_differ")
+      |> add_if(breed_diff, "breed_differs")
+
+    notes =
+      ref_notes ++
+        stat_diffs ++
+        List.wrap(breed_diff || []) ++
+        parent_notes ++
+        if(text.missing != [], do: ["not read: " <> Enum.join(text.missing, ", ")], else: []) ++
+        if(s.horse == nil, do: ["no horse named #{text.name} in the registry"], else: [])
+
+    Map.merge(s, %{
+      reference_width: ref_w * 1.0,
+      relative_width: s.width && Float.round(s.width / ref_w, 4),
+      relative_height: s.height && ref_h && Float.round(s.height / ref_h, 4),
+      flags: Enum.uniq(flags),
+      notes: notes,
+      fill: fillable(obs, text.stats)
+    })
+  end
+
+  # Stats read on screen that the registry lacks.
+  defp fillable(nil, _), do: %{}
+
+  defp fillable(obs, stats),
+    do: for({k, v} <- stats, Map.get(obs, String.to_atom(k)) == nil, into: %{}, do: {k, v})
+
+  defp parent_notes(horse, text) do
+    for {label, shown, id} <- [
+          {"father", text.father, horse.sire_id},
+          {"mother", text.mother, horse.dam_id}
+        ],
+        note = parent_note(label, shown, id),
+        do: note
+  end
+
+  defp parent_note(_label, nil, _id), do: nil
+
+  defp parent_note(label, shown, nil),
+    do: "#{label} #{shown} on screen, none recorded"
+
+  defp parent_note(label, shown, id) do
+    recorded = Repo.get(Registry.Horse, id)
+
+    if recorded && fold(recorded.name) != fold(shown),
+      do: "#{label} #{shown} on screen, #{recorded.name} recorded"
+  end
+
+  defp median(xs) do
+    xs = Enum.sort(xs)
+    n = length(xs)
+
+    if rem(n, 2) == 1,
+      do: Enum.at(xs, div(n, 2)),
+      else: (Enum.at(xs, div(n, 2) - 1) + Enum.at(xs, div(n, 2))) / 2
+  end
+
+  defp add_if(list, cond, flag), do: if(cond, do: list ++ [flag], else: list)
+
+  # ---- writing -------------------------------------------------------------
+
+  defp commit(s, existing, images, dir, trash?, dry?, report) do
+    report =
+      Report.count(report, if(s.kind == "preview", do: :previews, else: :other_screenshots))
+
+    report = describe(s, report)
+
+    if dry? do
+      report
+    else
+      {crop_path, mask_path} = save_images(s, images)
+      if existing, do: Repo.delete!(existing)
+      Repo.insert!(record(s, crop_path, mask_path))
+      if s.kind == "preview", do: append_csv(images, s, crop_path)
+      report = fill_stats(s, report)
+      maybe_trash(s, dir, trash?, report)
+    end
+  end
+
+  defp describe(%{kind: "other"} = s, report),
+    do: Report.info(report, "#{s.file_name}: not a stable preview")
+
+  defp describe(s, report) do
+    who = (s.horse && s.horse.name) || "#{s.text.name} (unknown)"
+
+    size =
+      if s.relative_width,
+        do: " width #{s.width}px = #{s.relative_width} x reference",
+        else: ""
+
+    msg =
+      "#{s.file_name}: #{who}, #{s.background || "no panel"}#{size}" <>
+        if(s.flags == [], do: "", else: "; flags: #{Enum.join(s.flags, ", ")}")
+
+    report = if s.flags == [], do: Report.info(report, msg), else: Report.warn(report, msg)
+    Enum.reduce(s.notes, report, &Report.info(&2, "  " <> &1))
+  end
+
+  defp save_images(%{kind: "preview", panel: panel} = s, images) when panel != nil do
+    date = Calendar.strftime(s.taken_at, "%Y-%m-%d")
+    who = (s.horse && s.horse.name) || s.text.name || "unknown"
+    slug = who |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "_") |> String.trim("_")
+    stem = Path.join([images, date, "#{slug}_#{Calendar.strftime(s.taken_at, "%H%M%S")}"])
+    File.mkdir_p!(Path.dirname(stem))
+    crop = copy_if(s.crop, stem <> ".jpg")
+    mask = copy_if(s.mask, stem <> "_mask.png")
+    {crop, mask}
+  end
+
+  defp save_images(_s, _images), do: {nil, nil}
+
+  defp copy_if(nil, _), do: nil
+
+  defp copy_if(src, dest) do
+    if File.exists?(src), do: File.cp!(src, dest) && dest, else: nil
+  end
+
+  defp record(s, crop_path, mask_path) do
+    %Screenshot{
+      file_name: s.file_name,
+      taken_at: s.taken_at,
+      kind: s.kind,
+      horse_id: s.horse && s.horse.id,
+      background: s.background,
+      panel: s.panel,
+      silhouette: s.silhouette,
+      width: s.width,
+      height: s.height,
+      reference_width: s[:reference_width],
+      relative_width: s[:relative_width],
+      relative_height: s[:relative_height],
+      text: (s.kind == "preview" && Map.drop(s.text, [:retry])) || nil,
+      flags: s.flags,
+      notes: s.notes,
+      crop_path: crop_path,
+      mask_path: mask_path
+    }
+  end
+
+  defp append_csv(images, s, crop_path) do
+    path = Path.join(images, "screenshots.csv")
+    File.mkdir_p!(images)
+    new? = not File.exists?(path)
+
+    row =
+      [
+        s.file_name,
+        DateTime.to_iso8601(s.taken_at),
+        (s.horse && s.horse.name) || s.text.name,
+        s.text.breed,
+        s.background,
+        s.width,
+        s.height,
+        s.reference_width,
+        s.relative_width,
+        s.relative_height
+      ] ++
+        Enum.map(PreviewText.stats(), &s.text.stats[&1]) ++
+        [
+          Enum.join(s.flags, " "),
+          Enum.join(s.notes, "; "),
+          crop_path && Path.relative_to(crop_path, images)
+        ]
+
+    lines = if new?, do: [@csv_columns, row], else: [row]
+    File.write!(path, Enum.map(lines, &csv_line/1), [:append])
+  end
+
+  defp csv_line(cells) do
+    Enum.map_join(cells, ",", fn
+      nil ->
+        ""
+
+      v ->
+        v = to_string(v)
+        if v =~ ~r/[",\n]/, do: ~s("#{String.replace(v, ~s("), ~s(""))}"), else: v
+    end) <> "\n"
+  end
+
+  defp fill_stats(%{fill: fill} = s, report) when map_size(fill) > 0 do
+    attrs = Map.new(fill, fn {k, v} -> {String.to_atom(k), v} end)
+
+    case Registry.upsert_observation(s.horse.id, attrs) do
+      {:ok, _} ->
+        report
+        |> Report.count(:stats_filled, map_size(fill))
+        |> Report.info(
+          "  filled #{s.horse.name}: " <>
+            Enum.map_join(Enum.sort(fill), ", ", fn {k, v} -> "#{k} #{v}" end) <>
+            " (add them to horse_stats.csv to keep them)"
+        )
+
+      {:error, cs} ->
+        Report.error(report, "#{s.horse.name}: #{inspect(cs.errors)}")
+    end
+  end
+
+  defp fill_stats(_s, report), do: report
+
+  defp maybe_trash(%{kind: "preview", flags: []} = s, dir, true, report) do
+    case PreviewScan.trash(Path.join(dir, s.file_name)) do
+      :ok ->
+        Repo.update_all(from(x in Screenshot, where: x.file_name == ^s.file_name),
+          set: [trashed: true]
+        )
+
+        Report.count(report, :moved_to_trash)
+
+      {:error, e} ->
+        Report.warn(report, "#{s.file_name}: could not move to Trash: #{e}")
+    end
+  end
+
+  defp maybe_trash(_s, _dir, _trash?, report), do: report
+end
