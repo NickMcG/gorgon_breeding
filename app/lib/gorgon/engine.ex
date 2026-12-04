@@ -1,0 +1,222 @@
+defmodule Gorgon.Engine do
+  @moduledoc """
+  Single-generation engine over the registry: predictions for a pair, saved
+  predictions checked against the foal once it arrives, and a back-test over
+  every foal with known parents.
+  """
+
+  import Ecto.Query
+
+  alias Gorgon.Engine.{Predict, StatModel}
+  alias Gorgon.Genetics.{Genome, Offspring}
+  alias Gorgon.Importer.Report
+  alias Gorgon.Registry
+  alias Gorgon.Registry.{Horse, ModelFit, Prediction}
+  alias Gorgon.Repo
+
+  @profile Gorgon.Species.Horse
+
+  def active_model(profile \\ @profile, kind \\ "stats") do
+    Repo.one(
+      from f in ModelFit, where: f.species == ^profile.name() and f.kind == ^kind and f.active
+    )
+  end
+
+  def params(%ModelFit{} = fit), do: StatModel.params(fit.params, fit.error)
+
+  @doc "Pass-D priors from every complete genome in the registry."
+  def priors(profile \\ @profile) do
+    genomes =
+      for h <- Registry.list_horses(species: profile.name()),
+          s = Registry.current_states(h.id),
+          s && Genome.complete?(s),
+          do: s
+
+    Offspring.priors(genomes, profile.layout().total)
+  end
+
+  @doc """
+  Predict a foal of two horses by name. The result has string keys (as it is
+  stored), so live and saved predictions read the same way.
+  """
+  def predict(sire_name, dam_name, opts \\ []) do
+    profile = @profile
+
+    with {:ok, sire} <- fetch(sire_name),
+         {:ok, dam} <- fetch(dam_name),
+         :ok <- check_sexes(sire, dam),
+         {:ok, sire_states} <- states(sire),
+         {:ok, dam_states} <- states(dam),
+         %ModelFit{} = fit <- active_model(profile) || {:error, :no_model} do
+      result =
+        Predict.pair(
+          profile,
+          params(fit),
+          sire_states,
+          dam_states,
+          Keyword.put_new(opts, :priors, priors(profile))
+        )
+        |> Map.put(:model_version, fit.version)
+        |> normalize()
+
+      {:ok, %{sire: sire, dam: dam, model: fit, result: result}}
+    end
+  end
+
+  def save_prediction(%{sire: sire, dam: dam, model: fit, result: result}) do
+    Repo.insert(%Prediction{
+      sire_id: sire.id,
+      dam_id: dam.id,
+      model_fit_id: fit.id,
+      result: result
+    })
+  end
+
+  @doc """
+  Links saved predictions to foals of the same pair imported after the
+  prediction was made, and records how the guess did.
+  """
+  def validate_predictions(report \\ Report.new()) do
+    pending = Repo.all(from p in Prediction, where: is_nil(p.foal_id), order_by: p.inserted_at)
+
+    Enum.reduce(pending, report, fn pred, report ->
+      linked = Repo.all(from p in Prediction, where: not is_nil(p.foal_id), select: p.foal_id)
+
+      foal =
+        Repo.one(
+          from h in Horse,
+            where:
+              h.sire_id == ^pred.sire_id and h.dam_id == ^pred.dam_id and
+                h.inserted_at >= ^pred.inserted_at and
+                h.id not in ^linked,
+            order_by: h.inserted_at,
+            limit: 1
+        )
+
+      with %Horse{} <- foal,
+           obs when not is_nil(obs) and not is_nil(obs.breed_shown) <-
+             Registry.get_observation(foal.id) do
+        outcome = outcome(pred.result, obs)
+
+        pred
+        |> Ecto.Changeset.change(
+          foal_id: foal.id,
+          outcome: outcome,
+          validated_at: DateTime.utc_now(:second)
+        )
+        |> Repo.update!()
+
+        report
+        |> Report.count(:predictions_validated)
+        |> Report.info("prediction for #{foal.name}: " <> describe(outcome))
+      else
+        _ -> report
+      end
+    end)
+  end
+
+  @doc """
+  Predicts every foal that has recorded parents, from the parents' genomes,
+  and compares with what the game showed. Also reports the stat model's error
+  on the foal's own genome (no inheritance uncertainty).
+  """
+  def backtest(opts \\ []) do
+    profile = @profile
+    fit = active_model(profile)
+    params = params(fit)
+    priors = priors(profile)
+
+    from(h in Horse,
+      where: not is_nil(h.sire_id) and not is_nil(h.dam_id),
+      preload: [:sire, :dam],
+      order_by: h.name
+    )
+    |> Repo.all()
+    |> Enum.flat_map(fn foal ->
+      with {:ok, s} <- states(foal.sire),
+           {:ok, d} <- states(foal.dam),
+           {:ok, own} <- states(foal),
+           obs when not is_nil(obs) and not is_nil(obs.breed_shown) <-
+             Registry.get_observation(foal.id) do
+        result =
+          Predict.pair(profile, params, s, d, Keyword.put(opts, :priors, priors)) |> normalize()
+
+        from_genome = StatModel.predict(profile, params, own, obs.breed_shown)
+
+        [
+          %{
+            foal: foal.name,
+            sire: foal.sire.name,
+            dam: foal.dam.name,
+            outcome: outcome(result, obs),
+            from_genome: Map.new(from_genome, fn {k, v} -> {Atom.to_string(k), v} end),
+            conflicts: Gorgon.Genetics.Parentage.conflict_count(own, s, d)
+          }
+        ]
+      else
+        _ -> []
+      end
+    end)
+  end
+
+  @doc "Compare a (string-keyed) prediction result with an observation."
+  def outcome(result, obs) do
+    actual = obs.breed_shown
+    breeds = result["breeds"]
+    entry = Enum.find(breeds, &(&1["name"] == actual))
+
+    stats =
+      for {stat, s} <- result["stats"], into: %{} do
+        value = Map.get(obs, String.to_existing_atom(stat))
+
+        {stat,
+         if is_nil(value) or is_nil(s["mean"]) do
+           %{"actual" => value, "mean" => s["mean"]}
+         else
+           %{
+             "actual" => value,
+             "mean" => s["mean"],
+             "error" => value - s["mean"],
+             "inside" => value >= s["p10"] and value <= s["p90"]
+           }
+         end}
+      end
+
+    %{
+      "breed_actual" => actual,
+      "p_actual" => (entry && entry["p"]) || 0.0,
+      "guess" => result["guess"]["name"],
+      "guess_basis" => result["guess"]["basis"],
+      "guess_correct" => result["guess"]["name"] == actual,
+      "stats" => stats
+    }
+  end
+
+  def describe(outcome) do
+    compared = for {_, s} <- outcome["stats"], Map.has_key?(s, "inside"), do: s
+    inside = Enum.count(compared, & &1["inside"])
+
+    "breed #{outcome["breed_actual"]} (guess #{outcome["guess"]} [#{outcome["guess_basis"]}], " <>
+      "P=#{Float.round(outcome["p_actual"] * 1.0, 2)}), stats inside 10-90% range #{inside}/#{length(compared)}"
+  end
+
+  defp fetch(name) do
+    case Registry.get_horse_by_name(name) do
+      nil -> {:error, {:unknown_horse, name}}
+      horse -> {:ok, horse}
+    end
+  end
+
+  defp check_sexes(%{sex: "female"} = s, _), do: {:error, {:wrong_sex, s.name, "sire"}}
+  defp check_sexes(_, %{sex: "male"} = d), do: {:error, {:wrong_sex, d.name, "dam"}}
+  defp check_sexes(_, _), do: :ok
+
+  defp states(horse) do
+    case Registry.current_states(horse.id) do
+      nil -> {:error, {:no_genome, horse.name}}
+      s -> {:ok, s}
+    end
+  end
+
+  defp normalize(result), do: result |> Jason.encode!() |> Jason.decode!()
+end

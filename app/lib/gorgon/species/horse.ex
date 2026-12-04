@@ -68,7 +68,17 @@ defmodule Gorgon.Species.Horse do
     ]
 
   @impl true
+  def universal_chromosomes, do: Enum.to_list(1..length(@universal))
+
+  # Verified: mixed genes express their dominant effect (stats and breed switches).
+  @impl true
+  def mixed_expresses_dominant?, do: true
+
+  @impl true
   def genes_dir, do: Application.app_dir(:gorgon, "priv/species/horse/genes")
+
+  @impl true
+  def model_fits_dir, do: Application.app_dir(:gorgon, "priv/species/horse/model_fits")
 
   @doc """
   Regions:

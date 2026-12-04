@@ -21,8 +21,14 @@ defmodule Gorgon.Species do
   @callback stats() :: [atom()]
   @doc "Directory of gene definition JSON files."
   @callback genes_dir() :: Path.t()
+  @doc "Directory of seed model fits (JSON)."
+  @callback model_fits_dir() :: Path.t()
   @doc "Named position sets, as global indices in a fixed order."
   @callback region(atom()) :: [non_neg_integer()]
+  @doc "Chromosomes active in every individual (stats count here plus the active breed's)."
+  @callback universal_chromosomes() :: [pos_integer()]
+  @doc "Whether a mixed (x) position expresses its dominant effect."
+  @callback mixed_expresses_dominant?() :: boolean()
 
   @profiles [Gorgon.Species.Horse]
 

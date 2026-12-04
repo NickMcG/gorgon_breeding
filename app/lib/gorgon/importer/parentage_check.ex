@@ -3,11 +3,23 @@ defmodule Gorgon.Importer.ParentageCheck do
   After import: verifies recorded parents against genomes, and suggests the
   zero-conflict pair for horses without recorded parents. Suggestions are
   reported, never written; Nick confirms them.
+
+  A foal with 1-3 positions its recorded parents can't produce gets those
+  positions saved as suspected mutations (the game's red marker shows only
+  on the first horse). More conflicts are reported as probably wrong parents.
   """
 
   alias Gorgon.Genetics.{Genome, Parentage}
   alias Gorgon.Importer.Report
+  alias Gorgon.Genetics.Layout
   alias Gorgon.Registry
+  alias Gorgon.Registry.Mutation
+  alias Gorgon.Repo
+
+  # More conflicts than this means wrong parents, not mutations.
+  @max_mutations 3
+
+  def max_mutations, do: @max_mutations
 
   def run(report \\ Report.new()) do
     horses = Registry.list_horses()
@@ -44,13 +56,27 @@ defmodule Gorgon.Importer.ParentageCheck do
             }
 
             report =
-              if n == 0,
-                do: Report.count(report, :parents_confirmed),
-                else:
+              cond do
+                n == 0 ->
+                  Report.count(report, :parents_confirmed)
+
+                n <= @max_mutations ->
+                  conflicts = Parentage.conflicts(child, states[h.sire_id], states[h.dam_id])
+                  coords = record_mutations(h, conflicts)
+
+                  report
+                  |> Report.count(:suspected_mutations, n)
+                  |> Report.warn(
+                    "#{h.name}: suspected mutation at #{Enum.join(coords, ", ")} " <>
+                      "(parents #{entry.sire} x #{entry.dam} can't produce it)"
+                  )
+
+                true ->
                   Report.warn(
                     report,
-                    "#{h.name}: #{n} conflicts with recorded parents #{entry.sire} x #{entry.dam} (mutation or data error?)"
+                    "#{h.name}: #{n} conflicts with recorded parents #{entry.sire} x #{entry.dam}; parents are probably wrong"
                   )
+              end
 
             {[entry | checked], sugg, report}
 
@@ -80,5 +106,20 @@ defmodule Gorgon.Importer.ParentageCheck do
     report
     |> Report.put_data(:parents_checked, Enum.reverse(checked))
     |> Report.put_data(:parent_suggestions, Enum.reverse(suggestions))
+  end
+
+  defp record_mutations(horse, indices) do
+    layout = Gorgon.Species.Horse.layout()
+
+    for i <- indices do
+      coord = Layout.coord_of_index(layout, i)
+
+      Repo.insert!(%Mutation{horse_id: horse.id, position: i, coord: coord},
+        on_conflict: :nothing,
+        conflict_target: [:horse_id, :position]
+      )
+
+      coord
+    end
   end
 end

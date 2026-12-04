@@ -46,6 +46,8 @@ export of a horse only fills `?` positions; known positions never change.
 ## Verified rules (from Nick's data; keep as tests)
 
 - Inheritance: each parent passes one allele per position, 50/50, positions independent.
+  Calibration on the 6 known foals (42 stat gene scores vs exact parent
+  distributions): mean z 0.01, sd 0.99.
 - **Mixed genes express their dominant effect** (stats and breed switches).
 - Layout: CR 1-8 universal (CR 4 unused). Breed cycles of 4 chromosomes:
   switch (20) + 28 + 42 + 42. Switches: Standardbred 9, Kurbone 13, Ilmarian 17,
@@ -116,7 +118,10 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
 1. Importer + registry (app/, branch phase1/importer): `mix gorgon.import`, SQLite
    schema, fixtures in app/test/fixtures. Dev DB lives outside Dropbox in
    ~/Library/Application Support/GorgonBreeding/. Wild exports archive to /archive (gitignored).
-2. Single-generation engine (offspring distributions, breed, mutations, parent suggestion).
+2. Single-generation engine (app/, branch phase2/engine): `mix gorgon.predict SIRE DAM [--save]`,
+   `mix gorgon.backtest`. Saved predictions are compared with the foal on import.
+   Back-test 2026-12-04: breed guess right 5/6; stats inside 10-90% range 24/35
+   (ranges too narrow: they use the in-sample error 3.5; out-of-sample is ~6).
 3. Learning (stat fit, breed thresholds, trait pattern finder, versioned `model_fit`).
 4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
 

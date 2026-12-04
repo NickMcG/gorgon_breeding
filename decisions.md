@@ -44,3 +44,17 @@
 **Reasoning:** The repo lives in Dropbox, and syncing a live SQLite file (with WAL sidecars) risks conflicts or corruption.
 
 ---
+## 2026-12-04 — Phase 2 engine approach (approved by Nick)
+
+**Decision:** Per-position foal distributions and P(Standardbred) are computed exactly (Poisson-binomial on CR 9). Breed split beyond Standardbred and stat ranges come from a seeded Monte Carlo (reproducible). Every prediction always carries a breed guess, labelled `rule` (verified Standardbred threshold) or `guess` (highest D-or-x switch count among the rest). Stat parameters live in versioned `model_fits` rows, seeded from the 15-horse fit. Predictions can be saved and are compared automatically with the foal when it is imported; `mix gorgon.backtest` does the same for existing foals. CLI only (`mix gorgon.predict`) until the overlay phase.
+
+**Reasoning:** Nick wants every prediction checkable against the real foal so guesses and the model can be validated over time. Exact where cheap, simulation where breed choice and active stat chromosomes are coupled. Stable capacity is not stored yet, so slot checks wait for Phase 5.
+
+---
+## 2026-12-04 — Stat ranges include the model's error; out-of-sample error left to Phase 3
+
+**Decision:** Each simulated stat adds normal noise with the active model fit's `error` (3.5, in-sample), so the 10-90% ranges cover model misfit as well as inheritance. Back-test coverage is 24/35 (69%) against a nominal 80%; the error value is not hand-tuned.
+
+**Reasoning:** Inheritance alone is well calibrated (exact z-scores across 42 foal-stats: mean 0.01, sd 0.99), so the narrow ranges come from model error. The right fix is a leave-one-out error estimate in the Phase 3 refit, stored on the new `model_fits` row, rather than an invented number now.
+
+---

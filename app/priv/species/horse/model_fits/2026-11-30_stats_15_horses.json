@@ -1,0 +1,25 @@
+{
+  "species": "Horse",
+  "kind": "stats",
+  "version": "2026-11-30 15-horse fit",
+  "fitted_on": "2026-11-30",
+  "sample_size": 15,
+  "values": 94,
+  "error": 3.5,
+  "notes": "Rounded bases from CLAUDE.md / design doc. Plateau Pony Temperament base is an upper bound (<= -36) under a cap of 30. Calico and Blanketed bases come from one horse each (unverified); Calico Intelligence unknown (only value is 0, the floor).",
+  "params": {
+    "weights": {"positive": 4.13, "negative": 3.31},
+    "floor": 0,
+    "ceiling": 100,
+    "bases": {
+      "Standardbred": {"temperament": 20, "toughness": 21, "ruggedness": 12, "enthusiasm": 40, "friendliness": 38, "intelligence": 5, "virility": 17},
+      "Plateau Pony": {"temperament": -36, "toughness": 5, "ruggedness": 43, "enthusiasm": 7, "friendliness": 42, "intelligence": 6, "virility": 13},
+      "Statehelm": {"temperament": 20, "toughness": 36, "ruggedness": 28, "enthusiasm": 17, "friendliness": 23, "intelligence": 11, "virility": 15},
+      "Calico": {"temperament": 4, "toughness": 22, "ruggedness": 14, "enthusiasm": 21, "friendliness": 10, "virility": 8},
+      "Blanketed": {"temperament": 7, "toughness": 20, "ruggedness": 0, "enthusiasm": 42, "friendliness": 37, "intelligence": 8, "virility": 18}
+    },
+    "caps": {
+      "Plateau Pony": {"temperament": 30}
+    }
+  }
+}
