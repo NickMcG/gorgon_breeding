@@ -74,25 +74,38 @@ defmodule Gorgon.Importer.Stats do
     end
   end
 
-  # `horns`: none | horns | antlers. Each becomes a trial for both traits
-  # (a horse with horns has no antlers), tied to the horse's latest genome
-  # snapshot; skipped until the horse has one.
-  @horn_values %{"none" => {false, false}, "horns" => {true, false}, "antlers" => {false, true}}
+  # `horns`: `none`, or the headgear seen (e.g. "unicorn horn", "deer
+  # antlers", "moose antlers"). Every value becomes trials for three traits:
+  # `headgear` (any), `horn` and `antler` (by the word used), tied to the
+  # horse's latest genome snapshot; skipped until the horse has one.
+  defp headgear("none"), do: {:ok, %{"headgear" => false, "horn" => false, "antler" => false}}
+
+  defp headgear(value) do
+    cond do
+      value =~ "antler" -> {:ok, %{"headgear" => true, "horn" => false, "antler" => true}}
+      value =~ "horn" -> {:ok, %{"headgear" => true, "horn" => true, "antler" => false}}
+      true -> :error
+    end
+  end
 
   defp record_horns(report, _horse, nil), do: report
 
   defp record_horns(report, horse, value) do
-    case {Map.fetch(@horn_values, String.downcase(value)), Registry.list_genomes(horse.id)} do
+    case {headgear(String.downcase(value)), Registry.list_genomes(horse.id)} do
       {:error, _} ->
-        Report.error(report, "#{horse.name}: horns must be none, horns or antlers (got #{value})")
+        Report.error(
+          report,
+          "#{horse.name}: horns must be none or name the headgear with \"horn\" or \"antler\" (got #{value})"
+        )
 
       {{:ok, _}, []} ->
         Report.warn(report, "#{horse.name}: horns recorded but no genome yet; trial skipped")
 
-      {{:ok, {horn, antler}}, genomes} ->
+      {{:ok, traits}, genomes} ->
         genome = List.last(genomes)
+        note = if value == "none", do: nil, else: value
 
-        Enum.reduce([{"horn", horn}, {"antler", antler}], report, fn {trait, present}, report ->
+        Enum.reduce(Enum.sort(traits), report, fn {trait, present}, report ->
           case Repo.get_by(TraitTrial, trait: trait, genome_id: genome.id) do
             nil ->
               Repo.insert!(%TraitTrial{
@@ -101,7 +114,8 @@ defmodule Gorgon.Importer.Stats do
                 horse_id: horse.id,
                 genome_id: genome.id,
                 present: present,
-                source: "horse_stats_csv"
+                source: "horse_stats_csv",
+                notes: note
               })
 
               Report.count(report, :trait_trials)

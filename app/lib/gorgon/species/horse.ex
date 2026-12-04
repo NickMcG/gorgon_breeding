@@ -103,12 +103,13 @@ defmodule Gorgon.Species.Horse do
     do: Layout.range(@layout, breed(breed_name).switch_chromosome)
 
   @doc """
-  Horns and antlers (hypothesis, from the gene table's "Horn" appearance
-  genes): CR 8 in every horse, plus positions 29-42 of the active breed's
-  4th chromosome.
+  Headgear: horns, antlers, or either (`headgear`). Hypothesis, from the
+  gene table's "Horn" appearance genes: CR 8 in every horse, plus positions
+  29-42 of the active breed's 4th chromosome. Nick has seen different
+  headgear on different breeds, so each breed's block may encode its own.
   """
   @impl true
-  def trait_blocks(trait, breed_name) when trait in ["horn", "antler"] do
+  def trait_blocks(trait, breed_name) when trait in ["horn", "antler", "headgear"] do
     cr8 = %{"CR 8" => Layout.range(@layout, 8)}
 
     case breed_name && breed(breed_name) do

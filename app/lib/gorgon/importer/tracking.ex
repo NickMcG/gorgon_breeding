@@ -115,30 +115,33 @@ defmodule Gorgon.Importer.Tracking do
     end
   end
 
+  # A horn_combos.csv row is a horse with no headgear: a failure for both
+  # the `horn` and the combined `headgear` trait.
   defp add_horn_trial(rec, row, report, profile) do
     horse = Registry.get_horse_by_name!(rec["example_name"])
     hash = Gorgon.Registry.Genome.hash("horn_csv:" <> Enum.join(row, ","))
     genome = Repo.get_by(Gorgon.Registry.Genome, horse_id: horse.id, content_hash: hash)
 
-    cond do
-      is_nil(genome) ->
-        report
+    if is_nil(genome) do
+      report
+    else
+      Enum.reduce(["horn", "headgear"], report, fn trait, report ->
+        if Repo.get_by(TraitTrial, trait: trait, genome_id: genome.id) do
+          report
+        else
+          Repo.insert!(%TraitTrial{
+            species: profile.name(),
+            trait: trait,
+            horse_id: horse.id,
+            genome_id: genome.id,
+            present: false,
+            source: "horn_csv",
+            notes: blank(rec["notes"])
+          })
 
-      Repo.get_by(TraitTrial, trait: "horn", genome_id: genome.id) ->
-        report
-
-      true ->
-        Repo.insert!(%TraitTrial{
-          species: profile.name(),
-          trait: "horn",
-          horse_id: horse.id,
-          genome_id: genome.id,
-          present: false,
-          source: "horn_csv",
-          notes: blank(rec["notes"])
-        })
-
-        Report.count(report, :horn_trials)
+          if trait == "horn", do: Report.count(report, :horn_trials), else: report
+        end
+      end)
     end
   end
 

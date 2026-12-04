@@ -135,3 +135,10 @@
 **Reasoning:** With no success yet, failures can only narrow the field; showing who could test each surviving rule is the useful output until Phase 4 can plan the crosses. A per-horse column keeps new foals in the trials without editing horn_combos.csv. Rules outside these families are not tested, which the output and CLAUDE.md say.
 
 ---
+## 2026-12-04 — Combined `headgear` trait
+
+**Decision:** The `horns` column takes `none` or a description of the headgear ("unicorn horn", "deer antlers", ...). Each value feeds three traits: `headgear` (any), `horn` and `antler`; horn_combos.csv rows are failures for `horn` and `headgear`. `mix gorgon.traits headgear` is the main search.
+
+**Reasoning:** Nick has seen different headgear on different breeds (deer antlers on Ilmarian, moose antlers on Kurbone, unicorn horns on Standardbred or Statehelm). If each breed's horn block decides its own style, any success is evidence for its own breed's block, so one combined trait uses every success.
+
+---

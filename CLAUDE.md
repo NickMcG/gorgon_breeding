@@ -105,7 +105,9 @@ export of a horse only fills `?` positions; known positions never change.
   or 12J3 (mare carriers only); or a switch-like rule needing >= 13 of 14
   Standardbred horn positions expressed. Rules outside these families (one
   position, two together, at least k of a block) are not tested.
-  Record each horse's result in horse_stats.csv `horns` (none/horns/antlers).
+  Record each horse's result in horse_stats.csv `horns`: `none`, or the headgear
+  seen (e.g. `unicorn horn`, `deer antlers`); it feeds the `headgear` (any),
+  `horn` and `antler` traits. Use `mix gorgon.traits headgear --breed X`.
 - Headgear may be breed-specific (Nick's sightings, unverified): deer antlers on
   Ilmarian, moose-like antlers on Kurbone, unicorn horns on Standardbred or
   Statehelm (not sure which). Fits the per-breed horn blocks: each breed's block

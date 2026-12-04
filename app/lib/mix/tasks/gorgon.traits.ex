@@ -1,7 +1,11 @@
 defmodule Mix.Tasks.Gorgon.Traits do
   @shortdoc "Trait pattern finder: which gene patterns could explain a trait"
   @moduledoc """
-      mix gorgon.traits horn|antler [--breed NAME] [--no-pairs]
+      mix gorgon.traits headgear|horn|antler [--breed NAME] [--no-pairs]
+
+  `headgear` is any horn or antler: each horse's own breed block decides,
+  so a horned horse of one breed and an antlered horse of another both
+  count as successes.
 
   Tests candidate rules (one position, two positions together, or at least
   k positions of a block) against every recorded trial of the trait. A
@@ -30,8 +34,11 @@ defmodule Mix.Tasks.Gorgon.Traits do
 
     trait =
       case rest do
-        [t] when t in ["horn", "antler"] -> t
-        _ -> Mix.raise("usage: mix gorgon.traits horn|antler [--breed NAME] [--no-pairs]")
+        [t] when t in ["headgear", "horn", "antler"] ->
+          t
+
+        _ ->
+          Mix.raise("usage: mix gorgon.traits headgear|horn|antler [--breed NAME] [--no-pairs]")
       end
 
     Mix.Task.run("app.start")
