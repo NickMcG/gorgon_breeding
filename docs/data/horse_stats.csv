@@ -1,0 +1,20 @@
+name,sex,breed,sire,dam,temperament,toughness,ruggedness,enthusiasm,friendliness,intelligence,virility,status,released_on,height_vs_197,coat,markings,mane,effects,notes
+Baby Horse 188,male,Plateau Pony,,,0,43,70,63,79,32,55,active,,,,,,,
+Baby Horse 197,male,Standardbred,,,75,49,82,94,100,51,85,active,,reference,,,,,friendliness shown as 100+ (capped)
+Baby Horse 199,female,Standardbred,,,,,,,,,,active,,,,,,,stats not yet recorded
+Baby Horse 201,female,Plateau Pony,,,0,40,63,54,83,29,62,active,,,,,,,
+Baby Horse 207,female,Standardbred,,,28,4,3,36,42,2,15,active,,,,,,,
+Baby Horse 210,male,Statehelm,,,12,27,52,32,26,14,21,released,2026-12-03,shorter,black,thicker white stripe covering the nose; feathered (furry) hooves,black,none,height order observed 2026-12-03 (tallest first): 197 > 210 > 215 > 211 > 218; tail matches mane; eye colour same as other horses
+Baby Horse 211,male,Standardbred,,,20,12,15,40,40,0,39,released,2026-12-03,shorter,tan,thin white stripe down the nose; front right leg half white; rear right leg white at the hoof,brown,none,height order observed 2026-12-03 (tallest first): 197 > 210 > 215 > 211 > 218; tail matches mane; eye colour same as other horses
+Baby Horse 215,male,Statehelm,,,0,23,50,30,31,0,14,released,2026-12-03,shorter,black,thin white stripe down the nose; feathered (furry) hooves,black,none,height order observed 2026-12-03 (tallest first): 197 > 210 > 215 > 211 > 218; tail matches mane; eye colour same as other horses
+Baby Horse 218,male,Standardbred,,,19,32,13,50,36,0,28,released,2026-12-03,shorter,tan,thicker white stripe covering the nose; front right leg white at the hoof,blonde,none,height order observed 2026-12-03 (tallest first): 197 > 210 > 215 > 211 > 218; tail matches mane; eye colour same as other horses
+Baby Horse 220,female,Standardbred,Baby Horse 188,Baby Horse 207,35,8,22,36,39,4,34,active,,,,,,,
+Baby Horse 221,female,Statehelm,Baby Horse 188,Wild Horse St Female,37,48,58,17,34,3,30,active,,,,,,,
+Baby Horse 223,male,Standardbred,Baby Horse 188,Baby Horse 220,,,,,,,,active,,,,,,,stats not yet recorded
+Baby Horse 224,male,Plateau Pony,Baby Horse 188,Baby Horse 221,0,37,57,62,70,27,42,active,,,,,,,
+Baby Horse 225,male,Plateau Pony,Baby Horse 188,Baby Horse 199,0,37,57,58,84,34,47,active,,,,,,,born 2026-12-03
+Baby Horse 226,male,Standardbred,Baby Horse 197,Baby Horse 201,66,46,71,76,91,43,85,active,,,,,,,born 2026-12-03
+Wild Horse Bl Male,male,Blanketed,,,18,37,2,61,24,8,18,active,,,,,,,
+Wild Horse Cl Female,female,Calico,,,37,32,27,31,35,0,15,active,,,,,,,
+Wild Horse Female 02B1,female,Standardbred,,,23,12,2,40,43,0,38,active,,,,,,,
+Wild Horse St Female,female,Statehelm,,,25,26,19,13,26,0,14,active,,,,,,,

@@ -66,25 +66,54 @@ export of a horse only fills `?` positions; known positions never change.
 
 ## Open hypotheses (not verified)
 
-- Height ("Scale": CR 3 + breed 4th chromosome positions 1-28) may be a
-  two-axis graduation: breed-scale dominance raises, CR 3 dominance lowers.
-  Based on 3 horses only. Heights are recorded as relative comparisons.
+- Height ("Scale": CR 3 + breed 4th chromosome positions 1-28): no rule found.
+  The two-axis idea (breed-scale dominance raises, CR 3 dominance lowers) fit the
+  first 3 Standardbreds but got both later same-breed pairs backwards
+  (211 > 218 and 210 > 215 in height). Likely position-weighted. Height is
+  recorded as relative comparisons; see docs/data/horse_stats.csv.
 - Horns ("Horn": CR 8 + breed 4th chromosome positions 29-42): 59 failures,
   no successes. 08B2, 08C1, 08E1 are D in every horse, but ~13% of positions
   are fixed stable-wide, so this is weak evidence.
 - Calico "+2 per stat increase" is untested (one Calico).
 
-## Stable state (2026-11-30)
+## Stable state (2026-12-03)
 
-- 2 free stable slots; every plan must respect slots and suggest a cull.
-- Pregnant: 201 (sire 197), 199 (sire 188), bred 2026-11-30.
-- Strongest horse: Baby Horse 197 (male Standardbred, near-clarified).
+- Per-horse sex, breed, parents and in-game stats: docs/data/horse_stats.csv
+  (199 and 223 stats not yet recorded). Genomes are in sample_data.
+- Free stable slots: about 4 after the 2026-12-03 releases (confirm with Nick).
+  Released 2026-12-03: 211, 218, 210, 215 (weak males; none carried an allele
+  unique in the stable). 4 slots freed. Keep 207 (mares are scarce) and all four wild horses
+  (Wild Horse Cl Female alone carries 19 unique alleles). Before any release, record
+  height vs 197, coat, markings, mane and effects in docs/data/horse_stats.csv.
+- No pregnancies. Latest foals (born 2026-12-03): 225 = 188 x 199 (male Plateau
+  Pony), 226 = 197 x 201 (male Standardbred).
+- Strongest horses: 197 (six-stat total excl. Intelligence 485), then 226 (435).
+  Both male: there is still no strong Standardbred mare to breed back to 197.
+
+## First prospective test of the model (225, 226)
+
+Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
+
+| Stat | 225 pred / actual | 226 pred / actual |
+| --- | --- | --- |
+| Temperament | 0 / 0 | 59 / 66 |
+| Toughness | 37 / 37 | 48 / 46 |
+| Ruggedness | 63 / 57 | 70 / 71 |
+| Enthusiasm | 57 / 58 | 78 / 76 |
+| Friendliness | 80 / 84 | 87 / 91 |
+| Intelligence | 33 / 34 | 47 / 43 |
+| Virility | 48 / 47 | 75 / 85 |
+
+- Mean absolute error about 3 points. Parentage: 0 conflicts for both.
+  Breed rule held: 226 CR 9 D+x = 15 (Standardbred), 225 = 10 (Plateau Pony).
+- Watch: 226 Virility +10 over prediction (197 was also under-predicted on
+  Virility); Friendliness came in +4 on both foals.
+- These two foals are good regression fixtures for the engine.
 
 ## Build phases
 
-0. Overlay spike (spike/overlay): **done 2026-12-02**, verified by Nick with the
-   game windowed. Docked always-on-top right edge, Ctrl+Option+B toggle (no macOS
-   permission prompts needed), Reports listing + newest Entity, 2 s poll updates.
+0. Overlay spike (spike/overlay): dock, hotkey and Reports page implemented
+   (commit c932119). Confirm the README checklist beside the windowed game.
 1. Importer + registry (mix task, SQLite schema, fixtures from sample_data).
 2. Single-generation engine (offspring distributions, breed, mutations, parent suggestion).
 3. Learning (stat fit, breed thresholds, trait pattern finder, versioned `model_fit`).
