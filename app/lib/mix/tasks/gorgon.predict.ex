@@ -65,11 +65,17 @@ defmodule Mix.Tasks.Gorgon.Predict do
     info.("")
     info.("Breed")
 
-    for {name, p} <- r["exact"], do: info.("  #{pad(name, 14)} #{pct(p)}  exact (rule)")
-
     for b <- r["breeds"] do
-      info.("  #{pad(b["name"], 14)} #{pct(b["p"])}  simulated (#{b["basis"]})")
+      certain =
+        if b["p_rule"] && b["p_rule"] < b["p"],
+          do: ", certain #{pct(b["p_rule"])}",
+          else: ""
+
+      info.("  #{pad(b["name"], 14)} #{pct(b["p"])}  simulated (#{b["basis"]}#{certain})")
     end
+
+    for {name, p} <- r["exact"],
+        do: info.("  (#{name} threshold reached: #{pct(p)}, exact)")
 
     info.("  guess: #{r["guess"]["name"]} [#{r["guess"]["basis"]}]")
     info.("")

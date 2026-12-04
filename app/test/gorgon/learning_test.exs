@@ -4,8 +4,46 @@ defmodule Gorgon.LearningTest do
   alias Gorgon.{Engine, Fixtures, Importer, Learning}
 
   setup do
-    Importer.run(exports: Fixtures.exports_dir(), stats: Fixtures.stats_csv())
+    Importer.run(
+      exports: Fixtures.exports_dir(),
+      tracking: Fixtures.tracking_dir(),
+      stats: Fixtures.stats_csv()
+    )
+
     :ok
+  end
+
+  # Verified from Nick's 35 labelled horses (full genomes and tracking
+  # snapshots). Correction 2026-12-04: Standardbred being checked first is
+  # NOT forced by the data; only these orderings are.
+  test "breed rule: what every feasible order agrees on" do
+    r = Learning.refit_breeds()
+    assert length(r.dataset) == 35
+    s = r.summary
+
+    assert s.breeds["Standardbred"].threshold == {12, 12}
+    assert s.breeds["Statehelm"].threshold == {15, 18}
+    assert {_, 17} = s.breeds["Plateau Pony"].threshold
+
+    assert {"Standardbred", "Blanketed"} in s.forced_before
+    assert {"Standardbred", "Plateau Pony"} in s.forced_before
+    assert {"Statehelm", "Plateau Pony"} in s.forced_before
+    refute {"Standardbred", "Statehelm"} in s.forced_before
+  end
+
+  test "a breeds fit is saved inactive and used by predictions once active" do
+    {:ok, fit} = Learning.save_breeds_fit(Learning.refit_breeds())
+    refute fit.active
+    assert Engine.breed_orders() == nil
+    # First fit of a new kind still waits visibly for approval.
+    assert [notice] = Learning.pending_notices()
+    assert notice =~ "breeds fit ##{fit.id}"
+
+    {:ok, _} = Learning.activate(fit.id)
+    assert length(Engine.breed_orders()) == 25
+
+    {:ok, %{result: r}} = Engine.predict("Baby Horse 197", "Baby Horse 199", samples: 300)
+    assert [%{"name" => "Standardbred", "basis" => "rule", "p_rule" => 1.0}] = r["breeds"]
   end
 
   test "a refit is saved inactive, announced, and only used once activated" do

@@ -2,6 +2,7 @@ defmodule Mix.Tasks.Gorgon.Fit do
   @shortdoc "Refit models from the registry; new fits wait for approval"
   @moduledoc """
       mix gorgon.fit [stats] [--dry-run]
+      mix gorgon.fit breeds [--dry-run]
       mix gorgon.fit --list
       mix gorgon.fit --activate ID
 
@@ -10,6 +11,11 @@ defmodule Mix.Tasks.Gorgon.Fit do
   (error on the same horses, leave-one-horse-out error, per-stat bias, bases
   and weights, and the back-test with each), then saves it **inactive**.
   Predictions keep using the active fit until `--activate ID`.
+
+  `breeds` finds every breed priority order and threshold range consistent
+  with all labelled horses (partial genomes included; unknown positions may
+  be either state). With it active, a predicted breed is `rule` only when
+  every feasible order agrees.
 
   `--dry-run` prints the comparison without saving.
   """
@@ -34,7 +40,8 @@ defmodule Mix.Tasks.Gorgon.Fit do
       opts[:list] -> list()
       opts[:activate] -> activate(opts[:activate])
       rest in [[], ["stats"]] -> stats(opts)
-      true -> Mix.raise("unknown kind #{inspect(rest)}; only `stats` exists so far")
+      rest == ["breeds"] -> breeds(opts)
+      true -> Mix.raise("unknown kind #{inspect(rest)}; use `stats` or `breeds`")
     end
   end
 
@@ -165,6 +172,63 @@ defmodule Mix.Tasks.Gorgon.Fit do
           {:exists, same} ->
             info("Identical to existing fit ##{same.id} (#{same.version}); nothing saved.")
         end
+    end
+  end
+
+  defp breeds(opts) do
+    r = Learning.refit_breeds()
+    s = r.summary
+
+    info(
+      "Breed rule from #{length(r.dataset)} labelled horses: #{s.orders} feasible priority orders" <>
+        if(r.complete?, do: "", else: " (search stopped early)")
+    )
+
+    info("")
+    info("Per breed (threshold = switch positions showing D or x; position 1 = checked first):")
+
+    for {breed, b} <-
+          Enum.sort_by(s.breeds, fn {_, b} -> {Enum.min(b.positions), elem(b.threshold, 0)} end) do
+      {lo, hi} = b.threshold
+      t = if lo == hi, do: "exactly #{lo}", else: "#{lo}-#{hi}"
+
+      info(
+        "  #{String.pad_trailing(breed, 13)} threshold #{String.pad_trailing(t, 11)} positions #{Enum.join(b.positions, ", ")}"
+      )
+    end
+
+    info("")
+    info("Checked before, in every feasible order:")
+    for {a, b} <- s.forced_before, do: info("  #{a} before #{b}")
+    if s.forced_before == [], do: info("  (none)")
+    info("")
+
+    candidate = %ModelFit{
+      kind: "breeds",
+      params: %{"orders" => Enum.map(r.orders, fn o -> Enum.map(o, &Tuple.to_list/1) end)}
+    }
+
+    orders = Learning.breed_orders(candidate)
+    old = Engine.backtest_summary(Engine.backtest())
+    new = Engine.backtest_summary(Engine.backtest(breed_orders: orders))
+
+    info(
+      "Back-test breed guess: active #{old.guess_right}/#{old.foals}, proposed #{new.guess_right}/#{new.foals}"
+    )
+
+    info("")
+
+    if opts[:dry_run] do
+      info("Dry run: not saved.")
+    else
+      case Learning.save_breeds_fit(r) do
+        {:ok, saved} ->
+          info("Saved as fit ##{saved.id} (inactive): #{saved.version}")
+          info("Activate with `mix gorgon.fit --activate #{saved.id}`.")
+
+        {:exists, same} ->
+          info("Identical to existing fit ##{same.id} (#{same.version}); nothing saved.")
+      end
     end
   end
 

@@ -8,7 +8,15 @@ defmodule Gorgon.Engine.BreedRule do
   Beyond that the order and thresholds are unknown, so the result is a
   labelled `:guess`: the remaining breed with the highest dominant-expressing
   count (ties go to the earlier breed).
+
+  When a breed fit is active (`Gorgon.Learning.BreedOrder`: every priority
+  order and threshold range consistent with the labelled horses), pass its
+  orders instead: the result is `:rule` only when every feasible order and
+  threshold gives the same breed. Correction (2026-12-04): the data does not
+  show Standardbred is checked first; Statehelm or Calico may come before it.
   """
+
+  alias Gorgon.Learning.BreedOrder
 
   alias Gorgon.Genetics.Layout
 
@@ -35,8 +43,22 @@ defmodule Gorgon.Engine.BreedRule do
     classify_counts(profile, counts)
   end
 
-  @doc "Same as `classify/2`, from `%{breed_name => count}`."
-  def classify_counts(profile, counts) do
+  @doc """
+  Same as `classify/2`, from `%{breed_name => count}`. With `orders` from an
+  active breed fit, a breed is `:rule` only when certain under every
+  feasible order; otherwise the `:guess` is the breed most orders give with
+  mid-range thresholds (falling back to the highest count).
+  """
+  def classify_counts(profile, counts, orders \\ nil)
+
+  def classify_counts(profile, counts, orders) when is_list(orders) and orders != [] do
+    case BreedOrder.certain_breed(orders, counts) do
+      nil -> {BreedOrder.likely_breed(orders, counts) || highest(profile, counts), :guess}
+      breed -> {breed, :rule}
+    end
+  end
+
+  def classify_counts(profile, counts, _no_orders) do
     ruled = ruled_breeds(profile)
 
     case Enum.find(ruled, &(counts[&1.name] >= &1.threshold)) do
@@ -52,6 +74,13 @@ defmodule Gorgon.Engine.BreedRule do
         |> Enum.max_by(fn {b, i} -> {counts[b.name], -i} end)
         |> then(fn {b, _} -> {b.name, :guess} end)
     end
+  end
+
+  defp highest(profile, counts) do
+    profile.breeds()
+    |> Enum.with_index()
+    |> Enum.max_by(fn {b, i} -> {counts[b.name], -i} end)
+    |> then(fn {b, _} -> b.name end)
   end
 
   @doc """

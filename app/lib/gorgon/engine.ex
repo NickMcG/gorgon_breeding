@@ -24,6 +24,10 @@ defmodule Gorgon.Engine do
 
   def params(%ModelFit{} = fit), do: StatModel.params(fit.params, fit.error)
 
+  @doc "Feasible breed orders from the active breeds fit, or nil (profile rule only)."
+  def breed_orders(profile \\ @profile),
+    do: profile |> active_model("breeds") |> Gorgon.Learning.breed_orders()
+
   @doc "Pass-D priors from every complete genome in the registry."
   def priors(profile \\ @profile) do
     genomes =
@@ -54,7 +58,9 @@ defmodule Gorgon.Engine do
           params(fit),
           sire_states,
           dam_states,
-          Keyword.put_new(opts, :priors, priors(profile))
+          opts
+          |> Keyword.put_new(:priors, priors(profile))
+          |> Keyword.put_new(:breed_orders, breed_orders(profile))
         )
         |> Map.put(:model_version, fit.version)
         |> Map.put(:mating, mating_chances(sire, dam))
@@ -134,6 +140,7 @@ defmodule Gorgon.Engine do
     fit = fit || active_model(profile)
     params = params(fit)
     priors = priors(profile)
+    orders = breed_orders(profile)
 
     from(h in Horse,
       where: not is_nil(h.sire_id) and not is_nil(h.dam_id),
@@ -148,7 +155,14 @@ defmodule Gorgon.Engine do
            obs when not is_nil(obs) and not is_nil(obs.breed_shown) <-
              Registry.get_observation(foal.id) do
         result =
-          Predict.pair(profile, params, s, d, Keyword.put(opts, :priors, priors)) |> normalize()
+          Predict.pair(
+            profile,
+            params,
+            s,
+            d,
+            opts |> Keyword.put(:priors, priors) |> Keyword.put_new(:breed_orders, orders)
+          )
+          |> normalize()
 
         from_genome = StatModel.predict(profile, params, own, obs.breed_shown)
 

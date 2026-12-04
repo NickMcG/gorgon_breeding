@@ -12,6 +12,12 @@ defmodule Gorgon.Engine.Predict do
 
   Every result carries a breed guess: the most likely breed, with basis
   `:rule` (verified threshold) or `:guess`.
+
+  With `opts[:breed_orders]` (an active breed fit), each simulated foal is
+  classified under every feasible priority order: `p_rule` is the share of
+  foals whose breed is certain under all of them. A breed's basis is `:rule`
+  only when all of its foals are certain. `exact` is then only the chance of
+  reaching the Standardbred threshold, an upper bound on being Standardbred.
   """
 
   alias Gorgon.Engine.{BreedRule, StatModel}
@@ -23,21 +29,29 @@ defmodule Gorgon.Engine.Predict do
     samples = opts[:samples] || @default_samples
     seed = opts[:seed] || 1
     dist = Offspring.distribution(sire, dam, opts[:priors])
-    ctx = context(profile, params, dist)
+    ctx = context(profile, params, dist, opts[:breed_orders])
 
     {_rng, tally, values} =
       Enum.reduce(1..samples, {:rand.seed_s(:exsss, {seed, 17, 29}), %{}, %{}}, fn _,
                                                                                    {rng, tally,
                                                                                     values} ->
-        {breed, stats, rng} = simulate(ctx, rng)
+        {breed, basis, stats, rng} = simulate(ctx, rng)
+        rule = if basis == :rule, do: 1, else: 0
 
-        {rng, Map.update(tally, breed, 1, &(&1 + 1)),
+        {rng, Map.update(tally, breed, {1, rule}, fn {n, r} -> {n + 1, r + rule} end),
          Map.update(values, breed, [stats], &[stats | &1])}
       end)
 
     breeds =
       tally
-      |> Enum.map(fn {name, n} -> %{name: name, p: n / samples, basis: basis(ctx, name)} end)
+      |> Enum.map(fn {name, {n, rule}} ->
+        %{
+          name: name,
+          p: n / samples,
+          p_rule: rule / samples,
+          basis: basis(ctx, name, n, rule)
+        }
+      end)
       |> Enum.sort_by(&(-&1.p))
 
     all_stats = values |> Map.values() |> List.flatten()
@@ -54,13 +68,14 @@ defmodule Gorgon.Engine.Predict do
     }
   end
 
-  defp context(profile, params, dist) do
+  defp context(profile, params, dist, orders) do
     layout = profile.layout()
     breeds = profile.breeds()
 
     %{
       profile: profile,
       params: params,
+      orders: orders,
       effects: GeneTable.effects(profile),
       dist: dist,
       thresholds:
@@ -88,7 +103,7 @@ defmodule Gorgon.Engine.Predict do
         {name, Enum.count(draws, fn {_, c} -> BreedRule.expressed?(ctx.profile, c) end)}
       end)
 
-    {breed, _basis} = BreedRule.classify_counts(ctx.profile, counts)
+    {breed, basis} = BreedRule.classify_counts(ctx.profile, counts, ctx.orders)
     {rest, rng} = draw_all(ctx, ctx.universal ++ ctx.rest[breed], rng)
     {_, switch} = List.keyfind(switch_draws, breed, 0)
     active = rest ++ switch
@@ -106,7 +121,7 @@ defmodule Gorgon.Engine.Predict do
         {{s, StatModel.value(ctx.params, breed, s, c, z * ctx.params.error)}, rng}
       end)
 
-    {breed, Map.new(stats), rng}
+    {breed, basis, Map.new(stats), rng}
   end
 
   defp draw_all(ctx, positions, rng) do
@@ -133,7 +148,11 @@ defmodule Gorgon.Engine.Predict do
     %{first.name => BreedRule.p_at_least(probs, first.threshold)}
   end
 
-  defp basis(ctx, name), do: if(name in ctx.ruled, do: :rule, else: :guess)
+  # Without a breed fit, a breed's basis is fixed by the profile's rule.
+  defp basis(%{orders: orders} = ctx, name, _n, _rule) when orders in [nil, []],
+    do: if(name in ctx.ruled, do: :rule, else: :guess)
+
+  defp basis(_ctx, _name, n, rule), do: if(rule == n, do: :rule, else: :guess)
 
   defp summarize(profile, stats_list) do
     n = length(stats_list)

@@ -60,8 +60,13 @@ export of a horse only fills `?` positions; known positions never change.
   switch (20) + 28 + 42 + 42. Switches: Standardbred 9, Kurbone 13, Ilmarian 17,
   Plateau Pony 21, Satincoat 25, Statehelm 29, Blanketed 33, Leopard 37, Paint 41, Calico 45.
 - Breed rule: breeds are checked in priority order; first whose switch has at
-  least its threshold of D-or-x wins. Standardbred is first, threshold 12 of 20
-  (fits all 33 labelled horses). Statehelm likely next, threshold 15-17. Rest unknown.
+  least its threshold of D-or-x wins. From 35 labelled horses (2026-12-04,
+  `mix gorgon.fit breeds`, 25 feasible orders): Standardbred threshold exactly 12;
+  Statehelm 15-18; Plateau Pony <= 17. Forced: Standardbred before Blanketed and
+  Plateau Pony; Statehelm before Plateau Pony. Correction: "Standardbred is
+  checked first" is NOT shown by the data; Statehelm (at threshold 18) or Calico
+  may come before it. So a Standardbred target should keep its Statehelm switch
+  below 15 and its Calico switch low. Blanketed and Calico thresholds are open.
 - Stats are fixed at birth. Stat effects are on every chromosome except CR 4.
   Count genes on CR 1-8 plus the active breed's 4 chromosomes:
   `stat = clamp(0, cap, base[breed][stat] + w[stat] * (positive - negative))`.
@@ -159,8 +164,9 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    A breed comparison command (bases, gene counts, ceilings) is deferred to a later
    phase. `mix gorgon.import` now also reads docs/data/matings.csv (checks shown
    chances against the formulas); `mix gorgon.predict` shows mating chances.
-   Still to do: breed thresholds, trait pattern finder (horns), screenshot importer
-   (size, stats, crops).
+   Breeds fit #4 (inactive until Nick approves): every feasible order; a predicted
+   breed is `rule` only when all orders agree. Still to do: trait pattern finder
+   (horns), screenshot importer (size, stats, crops).
 4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

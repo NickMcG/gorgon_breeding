@@ -121,3 +121,10 @@
 **Reasoning:** `pregnancies` required both parents, but the game shows only one parent for 201 and 207, and SQLite cannot relax a NOT NULL column in place. The chance check would have caught both of Nick's typos on 2026-12-04. `to_existing_atom` made a test fail intermittently depending on module load order.
 
 ---
+## 2026-12-04 — Breed rule fitted as the set of all consistent orders
+
+**Decision:** `mix gorgon.fit breeds` searches every priority order and threshold range consistent with all labelled horses (unknown switch positions may be either state) and saves them as a `breeds` model fit (inactive until approved). With it active, prediction labels a simulated foal's breed `rule` only when every feasible order and threshold gives the same breed, otherwise `guess` (majority over orders with mid-range thresholds). Output shows the certain share of each breed.
+
+**Reasoning:** The data fixes Standardbred's threshold (12) but not its position: Statehelm or Calico may be checked before it. Keeping every consistent order, rather than picking one, means predictions never claim more than the data supports, and new labelled horses narrow the set automatically on the next refit. Also corrects the earlier claim that Standardbred is checked first.
+
+---

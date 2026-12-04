@@ -7,9 +7,9 @@ defmodule Gorgon.Learning do
   import Ecto.Query
 
   alias Gorgon.Engine
-  alias Gorgon.Engine.StatModel
-  alias Gorgon.Genetics.Genome
-  alias Gorgon.Learning.StatFit
+  alias Gorgon.Engine.{BreedRule, StatModel}
+  alias Gorgon.Genetics.{Genome, Layout}
+  alias Gorgon.Learning.{BreedOrder, StatFit}
   alias Gorgon.Registry
   alias Gorgon.Registry.{ModelFit, Observation}
   alias Gorgon.Repo
@@ -113,6 +113,93 @@ defmodule Gorgon.Learning do
     |> Enum.find(&(&1 not in taken))
   end
 
+  @doc """
+  Every labelled horse with switch states, as `%{label, horse, counts}` where
+  counts are `{known dominant-expressing, plus unknown}` per breed switch.
+  Partial genomes (tracking snapshots) count: their unknowns widen the range.
+  """
+  def breed_dataset(profile \\ @profile) do
+    layout = profile.layout()
+
+    for h <- Registry.list_horses(species: profile.name()),
+        states = Registry.current_states(h.id),
+        states,
+        obs = Registry.get_observation(h.id),
+        obs && obs.breed_shown do
+      counts =
+        Map.new(profile.breeds(), fn b ->
+          switch =
+            layout
+            |> Layout.chromosome_states(states, b.switch_chromosome)
+            |> :binary.bin_to_list()
+
+          known = Enum.count(switch, &BreedRule.expressed?(profile, &1))
+          unknown = Enum.count(switch, &(&1 == ??))
+          {b.name, {known, known + unknown}}
+        end)
+
+      %{label: obs.breed_shown, horse: h.name, counts: counts}
+    end
+  end
+
+  @doc "Every breed priority order and threshold range consistent with the labelled horses."
+  def refit_breeds(profile \\ @profile) do
+    dataset = breed_dataset(profile)
+    max = Layout.length_of(profile.layout(), hd(profile.breeds()).switch_chromosome)
+    {orders, complete?} = BreedOrder.feasible_orders(dataset, max)
+
+    %{
+      dataset: dataset,
+      orders: orders,
+      complete?: complete?,
+      summary: BreedOrder.summarize(orders),
+      active: Engine.active_model(profile, "breeds")
+    }
+  end
+
+  def save_breeds_fit(
+        %{dataset: dataset, orders: orders, complete?: complete?},
+        profile \\ @profile
+      ) do
+    params = %{
+      "orders" => Enum.map(orders, fn o -> Enum.map(o, fn {b, lo, hi} -> [b, lo, hi] end) end),
+      "complete" => complete?
+    }
+
+    existing =
+      Repo.all(from f in ModelFit, where: f.species == ^profile.name() and f.kind == "breeds")
+
+    case Enum.find(existing, &(&1.params == params)) do
+      %ModelFit{} = same ->
+        {:exists, same}
+
+      nil ->
+        today = Date.utc_today()
+        base = "#{today} breed orders from #{length(dataset)} labelled horses"
+
+        %ModelFit{
+          species: profile.name(),
+          kind: "breeds",
+          version: unique_version(base, Enum.map(existing, & &1.version)),
+          fitted_on: today,
+          sample_size: length(dataset),
+          values: length(dataset),
+          params: params,
+          active: false,
+          notes:
+            "#{length(orders)} feasible priority orders with threshold ranges " <>
+              "(unknown switch positions may be either state)."
+        }
+        |> Repo.insert()
+    end
+  end
+
+  @doc "Orders from a breeds fit as `[[{breed, lo, hi}]]`."
+  def breed_orders(%ModelFit{kind: "breeds", params: %{"orders" => orders}}),
+    do: Enum.map(orders, fn o -> Enum.map(o, fn [b, lo, hi] -> {b, lo, hi} end) end)
+
+  def breed_orders(_), do: nil
+
   @doc "Make fit `id` the active one for its species and kind."
   def activate(id) do
     case Repo.get(ModelFit, id) do
@@ -141,11 +228,12 @@ defmodule Gorgon.Learning do
   def pending_fits(profile \\ @profile) do
     fits = list_fits(profile)
 
-    for f <- fits,
-        not f.active,
-        active = Enum.find(fits, &(&1.active and &1.kind == f.kind)),
-        is_nil(active) or f.id > active.id,
-        do: f
+    # (A `pattern = expr` line in `for` also filters on its value, so a kind
+    # with no active fit is handled explicitly.)
+    Enum.filter(fits, fn f ->
+      active = Enum.find(fits, &(&1.active and &1.kind == f.kind))
+      not f.active and (is_nil(active) or f.id > active.id)
+    end)
   end
 
   @doc "One-line notices for the CLI, one per waiting fit."
