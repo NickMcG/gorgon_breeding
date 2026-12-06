@@ -124,8 +124,10 @@ export of a horse only fills `?` positions; known positions never change.
   unicorn horn, decided by CR 8 + the Standardbred block (12H1-12K2).
 - Antlers: Baby Horse 1267, an antlered Ilmarian bought 2026-12-04 (breeder Lakini),
   husbandry "Pet Only (No Breeding)". Correction: its genes are visible after a game
-  restart (full genome imported 2026-12-06); it still cannot be bred. Being released
-  soon; its genome and stats stay in the registry as a trial. Ilmarian switch CR 17:
+  restart (full genome imported 2026-12-06); it still cannot be bred. Marked released
+  2026-12-06: moved to another of Nick's characters, so it can come back for more
+  screenshots. Its genome and stats stay in the registry as a trial; visuals in
+  horse_stats.csv are provisional (one head-on shot). Ilmarian switch CR 17:
   1267 has only 7 of 20 D/x, so the Ilmarian threshold is <= 7; Ilmarian is checked
   after Standardbred, Statehelm and Plateau Pony (breeds fit #5, inactive until Nick
   approves).
