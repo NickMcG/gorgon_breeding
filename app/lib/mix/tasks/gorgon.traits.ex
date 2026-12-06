@@ -91,11 +91,13 @@ defmodule Mix.Tasks.Gorgon.Traits do
     end)
 
     info.("")
-    info.("At-least-k rules (a switch-like trait would need at least this many):")
+    info.("At-least-k rules (a switch-like trait would need at least k positions; k still possible):")
 
-    for {{block, c}, {k, size}} <- Enum.sort(TraitFinder.count_floors(r.counts)),
+    for {{block, c}, {lo, hi}} <- Enum.sort(TraitFinder.count_floors(r.counts)),
         is_nil(breed) or Map.has_key?(blocks, block) do
-      info.("  #{String.pad_trailing(block, 18)} #{c}: >= #{k} of #{size}")
+      size = if breed, do: " of #{length(blocks[block])}", else: ""
+      k = if lo == hi, do: "k = #{lo}", else: "k #{lo}-#{hi}"
+      info.("  #{String.pad_trailing(block, 18)} #{c}: #{k}#{size}")
     end
   end
 

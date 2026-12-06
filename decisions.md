@@ -177,3 +177,10 @@
 **Reasoning:** Wild Horse St Female (dark, tall) covered over three quarters of the middle columns, splitting the panel; the importer then missed the info text and called the shot "not a stable preview". With the change every current shot finds the full 751x462 panel and St Female measures 169 px, as before. The shape flag makes any future split visible instead of silent.
 
 ---
+## 2026-12-06 — 1267 (bought, unbreedable) kept as a trait trial and breed label
+
+**Decision:** Baby Horse 1267's genome and screenshot stats are recorded like any other horse (horses_stats.csv row, horns `deer antlers`), so it counts as the first headgear success and the first labelled Ilmarian. Breeds fit #5 (36 horses) was saved inactive. `mix gorgon.traits` now prints at-least-k families as the range of k still possible, since a success caps k at its own count.
+
+**Reasoning:** A horse that can't be bred still shows how genes map to traits and breed. Its single success removes 08C1 and 08E1 and leaves 08B2 recessive as the only CR 8 rule for a Standardbred.
+
+---

@@ -103,26 +103,32 @@ export of a horse only fills `?` positions; known positions never change.
   (211 > 218 and 210 > 215 in height). Likely position-weighted. Height is
   recorded as relative comparisons; see docs/data/horse_stats.csv.
 - Horns ("Horn": CR 8 + active breed's 4th chromosome positions 29-42, the gene
-  table's 160 "Horn" genes): no success yet. `mix gorgon.traits horn --breed
-  Standardbred` (2026-12-04, 40 horses, all failures) leaves for a Standardbred:
-  recessive at 08B2, 08C1 or 08E1 (no carrier anywhere in the stable: would need
-  an outside horse); recessive at 12H4 (carriers incl. male Bl Male), 12I1, 12I2
-  or 12J3 (mare carriers only); or a switch-like rule needing >= 13 of 14
-  Standardbred horn positions expressed. Rules outside these families (one
-  position, two together, at least k of a block) are not tested.
+  table's 160 "Horn" genes). One success so far: 1267 (antlered Ilmarian, see
+  below). `mix gorgon.traits headgear --breed Standardbred` (2026-12-06, 41 horses,
+  1 success) leaves for a Standardbred: recessive at 08B2 (the only CR 8 rule left;
+  1267 is the only horse with R or x there, and no horse in the stable carries it,
+  so it needs an outside horse); recessive at 12H4 (carriers incl. male Bl Male),
+  12I1, 12I2 or 12J3 (mare carriers only); or at least 13 of 14 Standardbred horn
+  positions expressed. 08C1 and 08E1 are ruled out by 1267. "08B2 recessive gives
+  headgear on any breed" fits all 41 trials, but rests on one success, and the
+  Ilmarian-block rules fit equally well (1267 is the only Ilmarian). Rules outside
+  these families (one position, two together, at least k of a block) are not tested.
   Record each horse's result in horse_stats.csv `horns`: `none`, or the headgear
   seen (e.g. `unicorn horn`, `deer antlers`); it feeds the `headgear` (any),
   `horn` and `antler` traits. Use `mix gorgon.traits headgear --breed X`.
+  Check 08B2 on every new wild capture: an R or x there is worth keeping.
 - Headgear may be breed-specific (Nick's sightings, unverified): deer antlers on
   Ilmarian, moose-like antlers on Kurbone, unicorn horns on Standardbred or
   Statehelm (not sure which). Fits the per-breed horn blocks: each breed's block
   may encode its own headgear, so for a Standardbred the target is likely a
   unicorn horn, decided by CR 8 + the Standardbred block (12H1-12K2).
-- Antlers: Nick bought an antlered Ilmarian (2026-12-04). Bought horses show no
-  genes and cannot be bred, so it gives no trial; it only shows antlers occur on
-  Ilmarians. Unknown whether antlers are possible on other breeds. No Ilmarian in
-  the stable (Ilmarian switch CR 17, horn block 20H1-20K2). Options: ask the seller
-  for its gene export; capture a wild antlered horse (captured horses show genes).
+- Antlers: Baby Horse 1267, an antlered Ilmarian bought 2026-12-04 (breeder Lakini),
+  husbandry "Pet Only (No Breeding)". Correction: its genes are visible after a game
+  restart (full genome imported 2026-12-06); it still cannot be bred. Being released
+  soon; its genome and stats stay in the registry as a trial. Ilmarian switch CR 17:
+  1267 has only 7 of 20 D/x, so the Ilmarian threshold is <= 7; Ilmarian is checked
+  after Standardbred, Statehelm and Plateau Pony (breeds fit #5, inactive until Nick
+  approves).
 - Calico "+2 per stat increase" is untested (one Calico).
 
 ## Stable state (2026-12-03)

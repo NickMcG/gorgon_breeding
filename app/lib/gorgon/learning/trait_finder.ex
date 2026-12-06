@@ -131,10 +131,9 @@ defmodule Gorgon.Learning.TraitFinder do
   def meets(?D, :recessive, _), do: :no
 
   @doc """
-  For each surviving count rule family `{block, cond}`, `{smallest k still
-  possible, block size}` (a switch-like trait would need at least k).
-  Survivors always run up to the block size: a failure with fewer can't
-  rule out more.
+  For each surviving count rule family `{block, cond}`, `{smallest k,
+  largest k}` still possible. Failures raise the smallest; a success caps
+  the largest at its own count (with no success it is the block size).
   """
   def count_floors(survivors) do
     survivors
