@@ -7,7 +7,7 @@ defmodule Gorgon.Engine do
 
   import Ecto.Query
 
-  alias Gorgon.Engine.{Lookahead, Plan, Predict, StatModel, Target}
+  alias Gorgon.Engine.{Expect, Lookahead, Plan, Predict, Stable, StatModel, Target}
   alias Gorgon.Genetics.{Genome, Offspring}
   alias Gorgon.Importer.Report
   alias Gorgon.Registry
@@ -202,6 +202,69 @@ defmodule Gorgon.Engine do
         pairs = Plan.rank(profile, params(t.model), t.target, sires, dams, rank_opts)
         {:ok, t |> Map.merge(base) |> Map.put(:pairs, pairs)}
       end
+    end
+  end
+
+  @doc """
+  What each active horse is worth to the program (`Gorgon.Engine.Stable`),
+  and with `release: n` which `n` horses to release. Options: `:breed`,
+  `:mares` (default config `stable_mares_per_round`), `:release`,
+  `:allow_allele_loss`.
+  """
+  def stable(opts \\ []) do
+    profile = @profile
+    breed = opts[:breed] || "Standardbred"
+
+    with {:ok, t} <- target(breed) do
+      params = params(t.model)
+      ctx = Expect.context(profile, params, t.target, breed_orders(profile), priors(profile))
+      mares = opts[:mares] || Application.get_env(:gorgon, :stable_mares_per_round, 4)
+      layout = profile.layout()
+
+      headgear =
+        for c <- Application.get_env(:gorgon, :headgear_candidates, []),
+            {:ok, i} = Gorgon.Genetics.Layout.index_of_coord(layout, c),
+            do: {i, :recessive}
+
+      horses =
+        for h <- t.horses,
+            h.horse.sex in ["male", "female"],
+            do: %{
+              name: h.horse.name,
+              sex: h.horse.sex,
+              breed: h.observation && h.observation.breed_shown,
+              states: h.states,
+              score: if(h.observation && h.observation.breed_shown == breed, do: h.score)
+            }
+
+      eval = Stable.evaluate(ctx, t.target, horses, mares: mares, headgear: headgear)
+
+      release =
+        opts[:release] &&
+          Stable.release(ctx, t.target, horses, opts[:release],
+            mares: mares,
+            headgear: headgear,
+            allow_allele_loss: opts[:allow_allele_loss]
+          )
+
+      pregnant = pregnant_dam_ids()
+
+      {:ok,
+       Map.merge(eval, %{
+         target: t.target,
+         model: t.model,
+         release: release,
+         slots: free_slots(pregnant),
+         stats_status: stats_recorded()
+       })}
+    end
+  end
+
+  # Name -> whether horse_stats.csv-style visuals (height, coat) are recorded.
+  defp stats_recorded do
+    for h <- Registry.list_horses(status: "active"), into: %{} do
+      o = Registry.get_observation(h.id)
+      {h.name, %{height: o && o.height_relation, coat: o && o.coat}}
     end
   end
 

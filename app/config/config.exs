@@ -29,6 +29,11 @@ config :gorgon,
   mating_minutes: 204,
   gestation_minutes: 3 * 24 * 60,
   recovery_minutes: 158,
+  # Headgear hypotheses (unverified, see CLAUDE.md): positions whose
+  # recessive allele may give horns; `mix gorgon.stable` lists carriers.
+  headgear_candidates: ["08B2", "12H4", "12I1", "12I2", "12J3"],
+  # Mares bred per round when judging what a horse is worth to the stable.
+  stable_mares_per_round: 4,
   ecto_repos: [Gorgon.Repo],
   generators: [timestamp_type: :utc_datetime]
 

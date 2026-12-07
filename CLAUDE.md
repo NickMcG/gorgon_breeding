@@ -252,6 +252,22 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    headgear candidates (08B2 R), and how its foals with the best partner would
    score. Builds on gorgon.target's availability check. Deferred until the overlay
    UI exists (Phase 6), so it can run beside the game (Nick, 2026-12-07).
-   5. Stable management/culling. 6. Real overlay + watcher + packaging.
+5. Stable management (branch phase4/solver for now). `mix gorgon.stable [--free N
+   [--allow-allele-loss]] [--mares K]`: per horse its best mating, `loss` (drop in the
+   round value of the K best mares' best matings without it; K = config
+   `stable_mares_per_round`, 4), wanted alleles no other active horse carries (and
+   last of its sex), headgear candidates carried (config `headgear_candidates`,
+   unverified; `*` = only carrier), verdict keep / check alleles / candidate.
+   Nick's choices 2026-12-07: unique alleles are flagged, never decided for him; wild
+   and bred horses are judged alike (wild horses matter because they bring random,
+   possibly missing alleles). `--free N` releases one at a time, smallest loss first,
+   never the last carrier of a wanted allele or headgear candidate unless allowed, and
+   reminds to record visuals first. First run (2026-12-07): only 3 wanted alleles are
+   unique (Bl Male 01A1 R Temperament, 02B1 12H1 D Intelligence, St Female 02H1 R
+   Virility); Cl Female is the only carrier of headgear candidate 12I1.
+   `mix gorgon.mating SIRE DAM RESULT [--foal NAME] [--success X --male Y]`: records a
+   result in matings.csv (short names like 197 or 02B1 work; an open pending/pregnant
+   row for the pair is updated in place; keeps the file's CRLF line endings).
+6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

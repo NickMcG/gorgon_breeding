@@ -226,3 +226,18 @@
 **Reasoning:** Nick confirmed that in the game both pregnancies and mating attempts take stable slots; with this the planner's free-slot count (2) matches the game.
 
 ---
+## 2026-12-07 — Stable management: loss plus flagged unique alleles
+
+**Decision:** `mix gorgon.stable` judges each horse by `loss` (how much the round value of the K best mares' best matings drops without it) and separately flags wanted alleles and headgear candidates no other active horse carries. `--free N` releases greedily by smallest loss, skipping sole carriers unless `--allow-allele-loss`. Wild and bred horses use the same rule.
+
+**Reasoning:** Nick wants allele losses flagged so he can weigh them himself, and wild horses judged by their alleles like any other horse. Loss reuses the look-ahead's round value so plan and stable agree; it only sees the next round, so a strong backup stallion can show loss 0 (stated in the output).
+
+---
+
+## 2026-12-07 — matings.csv written by `mix gorgon.mating`
+
+**Decision:** A small writer updates an open (pending/pregnant) row for the pair in place or appends a row, rewriting only that line and keeping the file's line ending (CRLF, as saved by a spreadsheet app).
+
+**Reasoning:** Lets Nick record results without hand-editing until the UI exists. In-place updates keep one row per attempt; matching the file's line ending avoids the mixed CRLF/LF file that appending from the shell had produced.
+
+---
