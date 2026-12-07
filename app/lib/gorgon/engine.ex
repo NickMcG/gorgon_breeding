@@ -217,7 +217,11 @@ defmodule Gorgon.Engine do
   end
 
   defp pregnant_dam_ids do
-    Repo.all(from m in Gorgon.Registry.Mating, where: m.result == "pregnant", select: m.dam_id)
+    Repo.all(
+      from m in Gorgon.Registry.Mating,
+        where: m.result in ["pregnant", "pending"],
+        select: m.dam_id
+    )
   end
 
   @doc "Active horses with a genome: `%{horse, states, observation}`."

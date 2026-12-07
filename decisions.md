@@ -219,3 +219,10 @@
 **Reasoning:** We don't know which order the game uses, so treating orders as equally likely gives a real probability; the majority vote turned a 60/40 split into a certainty (197 x 221 showed 100% Standardbred; it is about 90%). It also makes the simulation and the fast estimate agree.
 
 ---
+## 2026-12-07 — Mating attempts hold a stable slot
+
+**Decision:** Matings marked `pending` (attempt in progress) are treated like `pregnant`: the mare is left out of the plan and a stable slot is reserved.
+
+**Reasoning:** Nick confirmed that in the game both pregnancies and mating attempts take stable slots; with this the planner's free-slot count (2) matches the game.
+
+---

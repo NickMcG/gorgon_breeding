@@ -231,7 +231,8 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    Toughness 100 needs an outside horse. `mix gorgon.plan [--top N] [--sire X]
    [--dam Y]`: every legal pair ranked by the expected score of the next foal
    (0 if not Standardbred), P(beats best colt / filly), expected wanted positions;
-   mares marked `pregnant` in matings.csv are left out. `mix gorgon.plan --ahead
+   mares marked `pregnant` or `pending` (mating in progress) in matings.csv are left out;
+   each holds a stable slot (Nick, 2026-12-07: pregnancies and mating attempts take slots). `mix gorgon.plan --ahead
    [--foals N]`: two-generation look-ahead. A round (~3 days) breeds one mare per
    free slot; round value = sum of the k best mares' best matings (k = free slots).
    Each pair's gain = how much a simulated foal raises it (filly as a new mare,

@@ -6,7 +6,8 @@ defmodule Mix.Tasks.Gorgon.Plan do
                       [--ahead [--foals N]]
 
   Ranks every legal pair (active male x active female with genomes; mares
-  marked `pregnant` in matings.csv are left out) by the expected score of
+  marked `pregnant` or `pending` in matings.csv are left out; each
+  holds a stable slot, as in the game) by the expected score of
   the next foal: the score (six stats capped at 100 + 0.1 x Intelligence) of
   a target-breed foal, 0 for any other breed.
 
@@ -82,7 +83,9 @@ defmodule Mix.Tasks.Gorgon.Plan do
       end
     end
 
-    if r.pregnant != [], do: info("  pregnant (left out): #{Enum.join(r.pregnant, ", ")}")
+    if r.pregnant != [],
+      do: info("  pregnant or mating (left out): #{Enum.join(r.pregnant, ", ")}")
+
     info("  free stable slots for new foals: #{r.slots}")
     info("")
 

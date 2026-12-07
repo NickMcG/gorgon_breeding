@@ -83,6 +83,7 @@ defmodule Gorgon.Engine.PlanTest do
     File.write!(matings, """
     date,sire,dam,result,success_chance,male_chance,foal,notes
     2026-12-04,Baby Horse 197,Baby Horse 199,pregnant,,,,
+    2026-12-07,Baby Horse 226,Baby Horse 221,pending,,,,
     """)
 
     Importer.run(exports: Fixtures.exports_dir(), stats: Fixtures.stats_csv(), matings: matings)
@@ -90,8 +91,8 @@ defmodule Gorgon.Engine.PlanTest do
     {:ok, r} =
       Engine.plan(sires: ["Baby Horse 197", "Baby Horse 226"], samples: 100)
 
-    assert r.pregnant == ["Baby Horse 199"]
-    refute Enum.any?(r.pairs, &(&1.dam == "Baby Horse 199"))
+    assert r.pregnant == ["Baby Horse 199", "Baby Horse 221"]
+    refute Enum.any?(r.pairs, &(&1.dam in ["Baby Horse 199", "Baby Horse 221"]))
     assert Enum.all?(r.pairs, &(&1.sire in ["Baby Horse 197", "Baby Horse 226"]))
     assert {score, "Baby Horse 197"} = r.best["male"]
     assert_in_delta score, 75 + 49 + 82 + 94 + 100 + 85 + 5.1, 1.0e-9
