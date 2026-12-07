@@ -19,6 +19,12 @@ config :gorgon,
   # 751x462 preview panel at the original camera angle (2026-12-04).
   preview_reference: {"Baby Horse 197", 167},
   trash_screenshots: true,
+  # Stable slots in game, and how many hold animals that are not part of the
+  # breeding program (2 combat pets, 1 non-breedable mount; Nick, 2026-12-07).
+  stable_slots: 24,
+  reserved_slots: 3,
+  # Days per breeding round (pregnancy; Nick: base 3, can be modified).
+  round_days: 3,
   ecto_repos: [Gorgon.Repo],
   generators: [timestamp_type: :utc_datetime]
 

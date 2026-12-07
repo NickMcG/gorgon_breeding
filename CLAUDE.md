@@ -95,6 +95,15 @@ export of a horse only fills `?` positions; known positions never change.
   The game shows both when a pair is picked, without committing; readings are in
   docs/data/matings.csv (result `checked`). Untested: whether either is capped at
   high values (197 x 201 would be 78.75 / 61.50).
+- Timing (Nick, 2026-12-07; game knowledge, not measured): foals can breed at
+  birth. A mating takes a few hours (stallion and mare both busy); the stallion
+  then rests about 2 hours, the mare recovers about 2 hours after foaling.
+  Pregnancy is about 3 days (base 3, can be modified; planning uses 3). So time is
+  set by pregnancies: one foal per mare per ~3-day round; stallions can cover
+  several mares per round.
+- Stable (Nick, 2026-12-07): 24 slots; 3 hold non-breedable animals (2 combat pets,
+  1 mount: a non-breedable Standardbred, stats 73/69/100+/100+/100+/53/83). Slots
+  can be added rarely and permanently. 4 free on 2026-12-07.
 - Matings can fail: 197 x 199 and 226 x 201 produced no foal on 2026-12-04 (the
   draw is random). Failures before that date were not recorded.
 
@@ -222,7 +231,19 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    Toughness 100 needs an outside horse. `mix gorgon.plan [--top N] [--sire X]
    [--dam Y]`: every legal pair ranked by the expected score of the next foal
    (0 if not Standardbred), P(beats best colt / filly), expected wanted positions;
-   mares marked `pregnant` in matings.csv are left out.
+   mares marked `pregnant` in matings.csv are left out. `mix gorgon.plan --ahead
+   [--foals N]`: two-generation look-ahead. A round (~3 days) breeds one mare per
+   free slot; round value = sum of the k best mares' best matings (k = free slots).
+   Each pair's gain = how much a simulated foal raises it (filly as a new mare,
+   colt as a better sire), estimated with the fast closed-form Expect (agrees with
+   the simulation within ~7 points of value and 0.03 of breed chance on all 56
+   pairs, 2026-12-07). Suggests one mating per mare; sires within 2 standard
+   errors are ties, won by the better next foal. First run (2026-12-07, fit #3 +
+   breeds #5, 4 slots): all gain comes from fillies bred back to 197 (no colt beats
+   197 for any mare); suggested 197 x 220, 197 x 221, 197 x 02B1, 197 x 207.
+   Breed chance with several feasible orders: an uncertain foal takes the breed of
+   one order drawn at random (orders equally likely); before 2026-12-07 it was
+   the majority over orders.
    Planned (Nick's idea, 2026-12-07): "gene hunting" mode. Export a wild horse's
    genes in the field (Genes_WildHorse.txt) and have the app say, before capture,
    whether it carries anything worthwhile: target alleles no active horse carries

@@ -140,6 +140,16 @@ defmodule Gorgon.Learning.BreedOrder do
     end
   end
 
+  @doc """
+  The breed one order gives with each threshold at the middle of its range
+  (fires at a count >= the middle), or nil if none fires.
+  """
+  def mid_breed(order, counts) do
+    Enum.find_value(order, fn {b, lo, hi} ->
+      if Map.fetch!(counts, b) >= (lo + hi) / 2, do: b
+    end)
+  end
+
   defp certain_winner(order, counts) do
     Enum.reduce_while(order, nil, fn {b, lo, hi}, _ ->
       c = Map.fetch!(counts, b)

@@ -15,7 +15,9 @@ defmodule Gorgon.Engine.Predict do
 
   With `opts[:breed_orders]` (an active breed fit), each simulated foal is
   classified under every feasible priority order: `p_rule` is the share of
-  foals whose breed is certain under all of them. A breed's basis is `:rule`
+  foals whose breed is certain under all of them. A foal whose breed the
+  orders disagree on gets the breed of one order drawn at random, with
+  mid-range thresholds (orders are treated as equally likely). A breed's basis is `:rule`
   only when all of its foals are certain. `exact` is then only the chance of
   reaching the Standardbred threshold, an upper bound on being Standardbred.
 
@@ -24,6 +26,7 @@ defmodule Gorgon.Engine.Predict do
   """
 
   alias Gorgon.Engine.{BreedRule, StatModel}
+  alias Gorgon.Learning.BreedOrder
   alias Gorgon.Genetics.{GeneTable, Layout, Offspring}
 
   @default_samples 10_000
@@ -117,6 +120,7 @@ defmodule Gorgon.Engine.Predict do
       end)
 
     {breed, basis} = BreedRule.classify_counts(ctx.profile, counts, ctx.orders)
+    {breed, rng} = uncertain_breed(ctx, breed, basis, counts, rng)
     {rest, rng} = draw_all(ctx, ctx.universal ++ ctx.rest[breed], rng)
     {_, switch} = List.keyfind(switch_draws, breed, 0)
     active = rest ++ switch
@@ -136,6 +140,18 @@ defmodule Gorgon.Engine.Predict do
 
     {breed, basis, Map.new(stats), rng}
   end
+
+  # When the feasible orders disagree, the foal's breed comes from one order
+  # drawn at random (orders treated as equally likely), with mid-range
+  # thresholds. (Before 2026-12-07: the majority over orders, which turned a
+  # 60/40 split into a certainty.)
+  defp uncertain_breed(%{orders: orders}, breed, :guess, counts, rng)
+       when is_list(orders) and orders != [] do
+    {u, rng} = :rand.uniform_s(length(orders), rng)
+    {BreedOrder.mid_breed(Enum.at(orders, u - 1), counts) || breed, rng}
+  end
+
+  defp uncertain_breed(_ctx, breed, _basis, _counts, rng), do: {breed, rng}
 
   defp draw_all(ctx, positions, rng) do
     Enum.map_reduce(positions, rng, fn i, rng ->

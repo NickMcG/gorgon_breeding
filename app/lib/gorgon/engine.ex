@@ -7,7 +7,7 @@ defmodule Gorgon.Engine do
 
   import Ecto.Query
 
-  alias Gorgon.Engine.{Plan, Predict, StatModel, Target}
+  alias Gorgon.Engine.{Lookahead, Plan, Predict, StatModel, Target}
   alias Gorgon.Genetics.{Genome, Offspring}
   alias Gorgon.Importer.Report
   alias Gorgon.Registry
@@ -157,17 +157,63 @@ defmodule Gorgon.Engine do
             )
         end
 
-      pairs =
-        Plan.rank(profile, params(t.model), t.target, sires, dams,
-          samples: opts[:samples],
-          seed: opts[:seed],
-          priors: priors(profile),
-          breed_orders: breed_orders(profile),
-          best: Map.new(best, fn {sex, {score, _}} -> {sex, score} end)
-        )
+      rank_opts = [
+        samples: opts[:samples],
+        seed: opts[:seed],
+        priors: priors(profile),
+        breed_orders: breed_orders(profile),
+        best: Map.new(best, fn {sex, {score, _}} -> {sex, score} end)
+      ]
 
-      {:ok, Map.merge(t, %{pairs: pairs, best: best, pregnant: Enum.map(busy, & &1.name)})}
+      base = %{best: best, pregnant: Enum.map(busy, & &1.name), slots: free_slots(busy)}
+
+      if opts[:ahead] do
+        # Partners next round: every stable horse of each sex (pregnant mares
+        # will have foaled by then).
+        males = pick.("male", nil)
+        females = pick.("female", nil)
+
+        la =
+          Lookahead.run(
+            profile,
+            params(t.model),
+            t.target,
+            sires,
+            dams,
+            males,
+            females,
+            rank_opts
+            |> Keyword.put(:foals, opts[:foals])
+            |> Keyword.put(:mares_per_round, max(base.slots, 1))
+          )
+
+        {:ok,
+         t
+         |> Map.merge(base)
+         |> Map.merge(%{
+           pairs: la.pairs,
+           round_value: la.round_value,
+           mares_per_round: la.mares_per_round,
+           mare_best: la.mare_best,
+           foals: la.foals,
+           round: Lookahead.round(la.pairs, base.slots)
+         })}
+      else
+        pairs = Plan.rank(profile, params(t.model), t.target, sires, dams, rank_opts)
+        {:ok, t |> Map.merge(base) |> Map.put(:pairs, pairs)}
+      end
     end
+  end
+
+  @doc """
+  Free stable slots for new foals: slots in game, minus those holding
+  animals outside the program, minus active horses, minus foals on the way.
+  """
+  def free_slots(pregnant) do
+    total = Application.get_env(:gorgon, :stable_slots, 24)
+    reserved = Application.get_env(:gorgon, :reserved_slots, 0)
+    active = length(Registry.list_horses(status: "active"))
+    total - reserved - active - length(pregnant)
   end
 
   defp pregnant_dam_ids do

@@ -205,3 +205,17 @@
 **Reasoning:** The old code built a changeset from the loaded struct; when the fit was already active, Ecto saw no change and saved nothing, so the preceding update left no fit of that kind active. This happened to breeds fit #5 (a second `--activate 5`). Nick re-activates it; fits are activated only by Nick.
 
 ---
+## 2026-12-07 — Two-generation look-ahead: value of a round, not of one pairing
+
+**Decision:** `mix gorgon.plan --ahead` ranks pairs by how much a simulated foal raises the next round's value: the sum of the best matings of the k best mares, k = free stable slots. A filly counts as a new mare, a colt as a possible better sire for each mare. Next-round values use a closed-form estimate (normal approximation of each stat, exact breed-switch distributions). Gains within two standard errors are treated as ties, broken by the next foal's value.
+
+**Reasoning:** Foals breed at birth and stallions are free within hours, so mares and slots limit each 3-day round. The first version measured improvement of the single best pairing; no foal could beat 197 x 201, so every gain was 0. Summing over the mares that will actually be bred rewards good future mothers, which is the bottleneck. Simulating every grandfoal was too slow (~0.5 s per pair vs 0.3 ms for the estimate), and the estimate matches the simulation on all 56 current pairs.
+
+---
+## 2026-12-07 — Uncertain breeds: one random feasible order per foal
+
+**Decision:** When the feasible breed orders disagree about a simulated foal, `Predict` now gives it the breed of one order drawn at random (mid-range thresholds), instead of the majority over orders.
+
+**Reasoning:** We don't know which order the game uses, so treating orders as equally likely gives a real probability; the majority vote turned a 60/40 split into a certainty (197 x 221 showed 100% Standardbred; it is about 90%). It also makes the simulation and the fast estimate agree.
+
+---

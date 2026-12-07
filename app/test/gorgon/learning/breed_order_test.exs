@@ -42,4 +42,14 @@ defmodule Gorgon.Learning.BreedOrderTest do
     assert BreedOrder.certain_breed(orders, %{"A" => 3, "B" => 3}) == nil
     assert BreedOrder.likely_breed(orders, %{"A" => 3, "B" => 3}) == "B"
   end
+
+  test "mid_breed: first breed at or above the middle of its range" do
+    order = [{"Statehelm", 15, 18}, {"Standardbred", 12, 12}]
+    assert BreedOrder.mid_breed(order, %{"Statehelm" => 17, "Standardbred" => 14}) == "Statehelm"
+
+    assert BreedOrder.mid_breed(order, %{"Statehelm" => 16, "Standardbred" => 14}) ==
+             "Standardbred"
+
+    assert BreedOrder.mid_breed(order, %{"Statehelm" => 0, "Standardbred" => 11}) == nil
+  end
 end
