@@ -41,13 +41,14 @@ defmodule Gorgon.Native.PreviewScan do
   end
 
   @doc """
-  Analyze a screenshot; writes the crop (JPEG) and silhouette mask (PNG).
-  Returns the decoded JSON (string keys).
+  Analyze a screenshot; writes the crop (JPEG, half size unless `full: true`)
+  and silhouette mask (PNG). Returns the decoded JSON (string keys).
   """
-  def analyze(png, crop_path, mask_path) do
+  def analyze(png, crop_path, mask_path, opts \\ []) do
+    args = ["analyze", png, crop_path, mask_path] ++ if(opts[:full], do: ["full"], else: [])
+
     with :ok <- ensure_built(),
-         {out, 0} <-
-           System.cmd(binary(), ["analyze", png, crop_path, mask_path], stderr_to_stdout: true) do
+         {out, 0} <- System.cmd(binary(), args, stderr_to_stdout: true) do
       {:ok, Jason.decode!(out)}
     else
       {out, _code} when is_binary(out) -> {:error, String.trim(out)}

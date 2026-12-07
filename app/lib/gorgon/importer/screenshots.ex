@@ -11,6 +11,11 @@ defmodule Gorgon.Importer.Screenshots do
   preview is also appended to `screenshots.csv` there, which is the durable
   record once the original is gone.
 
+  `views: [file]` marks shots that are extra views (camera rotated or
+  zoomed, for coat, markings and headgear), not the standard head-on view:
+  they get a full-size crop and the name/stat checks, but no size is
+  measured or recorded.
+
   Low-confidence reasons become `flags`. An imported preview with no flags is
   moved to the macOS Trash (recoverable) unless `keep: true` or the
   `:trash_screenshots` config is false. Flagged previews and other
@@ -37,13 +42,17 @@ defmodule Gorgon.Importer.Screenshots do
   @max_weak_edge 0.15
   # Foreground pieces outside the main shape, as a share of its area.
   @max_stray 0.02
+  # Head-on silhouettes are about half as wide as tall (0.48-0.56 in every
+  # standard shot of 2026-12-04); a rotated camera gives a much wider shape.
+  @max_head_on_aspect 0.8
 
   @csv_columns ~w(file taken_at horse breed background width height reference_width relative_width relative_height) ++
                  PreviewText.stats() ++ ~w(flags notes crop)
 
   @doc """
   Options: `:dir` (default config `:screenshots_dir`), `:images_dir`
-  (config `:horse_images_dir`), `:keep`, `:dry_run`, `:recheck_flagged`.
+  (config `:horse_images_dir`), `:keep`, `:dry_run`, `:recheck_flagged`,
+  `:views` (file names of extra views).
   """
   def import_dir(opts \\ [], report \\ Report.new()) do
     dir = opts[:dir] || Application.fetch_env!(:gorgon, :screenshots_dir)
@@ -67,13 +76,21 @@ defmodule Gorgon.Importer.Screenshots do
 
         todo = Enum.filter(shots, fn {name, _} -> rescan?(known[name], opts) end)
         report = Report.count(report, :screenshots_seen_before, length(shots) - length(todo))
+        views = MapSet.new(opts[:views] || [])
+        todo_names = MapSet.new(todo, &elem(&1, 0))
+
+        report =
+          Enum.reduce(MapSet.difference(views, todo_names), report, fn v, r ->
+            Report.error(r, "#{v}: not a new screenshot in #{dir}")
+          end)
+
         tmp = Path.join(System.tmp_dir!(), "gorgon_scan_#{System.unique_integer([:positive])}")
         File.mkdir_p!(tmp)
 
         try do
           {scans, report} =
             Enum.map_reduce(todo, report, fn {name, taken}, report ->
-              scan(Path.join(dir, name), name, taken, tmp, report)
+              scan(Path.join(dir, name), name, taken, tmp, MapSet.member?(views, name), report)
             end)
 
           scans = Enum.reject(scans, &is_nil/1)
@@ -91,7 +108,10 @@ defmodule Gorgon.Importer.Screenshots do
   end
 
   defp rescan?(nil, _opts), do: true
-  defp rescan?(%Screenshot{kind: "preview", flags: [_ | _]}, opts), do: !!opts[:recheck_flagged]
+
+  defp rescan?(%Screenshot{kind: kind, flags: [_ | _]}, opts) when kind in ["preview", "view"],
+    do: !!opts[:recheck_flagged]
+
   defp rescan?(_, _), do: false
 
   @doc "UTC time from a game screenshot file name, or nil for other files."
@@ -112,15 +132,26 @@ defmodule Gorgon.Importer.Screenshots do
 
   # ---- scanning ------------------------------------------------------------
 
-  defp scan(path, name, taken, tmp, report) do
+  defp scan(path, name, taken, tmp, view?, report) do
     base = Path.rootname(name)
     crop = Path.join(tmp, base <> ".jpg")
     mask = Path.join(tmp, base <> ".png")
 
-    case PreviewScan.analyze(path, crop, mask) do
+    case PreviewScan.analyze(path, crop, mask, full: view?) do
       {:ok, json} ->
         text = read_text(path, json)
-        {build(name, taken, json, text, crop, mask), report}
+        s = build(name, taken, json, text, crop, mask)
+
+        cond do
+          not view? ->
+            {s, report}
+
+          s.kind == "preview" ->
+            {as_view(s), report}
+
+          true ->
+            {s, Report.warn(report, "#{name}: given as an extra view, but not a stable preview")}
+        end
 
       {:error, e} ->
         {nil, Report.error(report, "#{name}: scan failed: #{inspect(e)}")}
@@ -162,6 +193,10 @@ defmodule Gorgon.Importer.Screenshots do
       horse: if(preview?, do: find_horse(text.name))
     }
   end
+
+  @doc false
+  # An extra view: no size is measured or recorded.
+  def as_view(s), do: %{s | kind: "view", width: nil, height: nil, mask: nil}
 
   defp background_name([0, 0, 0]), do: "black"
   defp background_name([178, 156, 134]), do: "beige"
@@ -214,7 +249,8 @@ defmodule Gorgon.Importer.Screenshots do
   defp reference, do: Application.get_env(:gorgon, :preview_reference, {"Baby Horse 197", 167})
 
   defp outline_flags,
-    do: ~w(no_panel panel_shape no_horse_outline faint_outline broken_outline touches_edge)
+    do:
+      ~w(no_panel panel_shape no_horse_outline faint_outline broken_outline touches_edge not_head_on)
 
   # The preview panel is 751x462 at every stable window size seen so far; a
   # different shape means part of it was mistaken for something else.
@@ -244,12 +280,27 @@ defmodule Gorgon.Importer.Screenshots do
             sil["bottom"] >= panel["h"] - 1,
           "touches_edge"
         )
+        |> add_if(sil["width"] > @max_head_on_aspect * sil["height"], "not_head_on")
     end
   end
 
   @doc false
   # Adds the session reference, relative size, flags and notes.
   def judge(%{kind: "other"} = s, _refs), do: Map.merge(s, %{flags: [], notes: []})
+
+  def judge(%{kind: "view"} = s, _refs) do
+    {flags, notes, fill} = text_checks(s)
+    flags = if s.panel, do: flags, else: ["no_panel" | flags]
+
+    Map.merge(s, %{
+      reference_width: nil,
+      relative_width: nil,
+      relative_height: nil,
+      flags: flags,
+      notes: ["extra view (no size measured)" | notes],
+      fill: fill
+    })
+  end
 
   def judge(s, refs) do
     {_, baseline} = reference()
@@ -277,6 +328,26 @@ defmodule Gorgon.Importer.Screenshots do
           end
       end
 
+    {text_flags, text_notes, fill} = text_checks(s)
+
+    Map.merge(s, %{
+      reference_width: ref_w * 1.0,
+      relative_width: s.width && Float.round(s.width / ref_w, 4),
+      relative_height: s.height && ref_h && Float.round(s.height / ref_h, 4),
+      flags: Enum.uniq(outline_problems(s) ++ ref_flags ++ text_flags),
+      notes:
+        ref_notes ++
+          if("not_head_on" in outline_problems(s),
+            do: ["wider than a head-on view: camera rotated? import extra views with --view"],
+            else: []
+          ) ++ text_notes,
+      fill: fill
+    })
+  end
+
+  # Checks of what was read on screen against the registry, shared by
+  # standard previews and extra views: {flags, notes, stats to fill}.
+  defp text_checks(s) do
     text = s.text
     obs = s.horse && Registry.get_observation(s.horse.id)
 
@@ -293,8 +364,7 @@ defmodule Gorgon.Importer.Screenshots do
     parent_notes = if s.horse, do: parent_notes(s.horse, text), else: []
 
     flags =
-      outline_problems(s)
-      |> Kernel.++(ref_flags)
+      []
       |> add_if(s.menu_open, "menu_open")
       |> add_if(s.horse == nil, "unknown_horse")
       |> add_if(text.missing != [], "stats_incomplete")
@@ -302,21 +372,13 @@ defmodule Gorgon.Importer.Screenshots do
       |> add_if(breed_diff, "breed_differs")
 
     notes =
-      ref_notes ++
-        stat_diffs ++
+      stat_diffs ++
         List.wrap(breed_diff || []) ++
         parent_notes ++
         if(text.missing != [], do: ["not read: " <> Enum.join(text.missing, ", ")], else: []) ++
         if(s.horse == nil, do: ["no horse named #{text.name} in the registry"], else: [])
 
-    Map.merge(s, %{
-      reference_width: ref_w * 1.0,
-      relative_width: s.width && Float.round(s.width / ref_w, 4),
-      relative_height: s.height && ref_h && Float.round(s.height / ref_h, 4),
-      flags: Enum.uniq(flags),
-      notes: notes,
-      fill: fillable(obs, text.stats)
-    })
+    {flags, notes, fillable(obs, text.stats)}
   end
 
   # Stats read on screen that the registry lacks.
@@ -360,8 +422,14 @@ defmodule Gorgon.Importer.Screenshots do
   # ---- writing -------------------------------------------------------------
 
   defp commit(s, existing, images, dir, trash?, dry?, report) do
-    report =
-      Report.count(report, if(s.kind == "preview", do: :previews, else: :other_screenshots))
+    key =
+      case s.kind do
+        "preview" -> :previews
+        "view" -> :extra_views
+        _ -> :other_screenshots
+      end
+
+    report = Report.count(report, key)
 
     report = describe(s, report)
 
@@ -371,7 +439,7 @@ defmodule Gorgon.Importer.Screenshots do
       {crop_path, mask_path} = save_images(s, images)
       if existing, do: Repo.delete!(existing)
       Repo.insert!(record(s, crop_path, mask_path))
-      if s.kind == "preview", do: append_csv(images, s, crop_path)
+      if s.kind in ["preview", "view"], do: append_csv(images, s, crop_path)
       report = fill_stats(s, report)
       maybe_trash(s, dir, trash?, report)
     end
@@ -396,11 +464,16 @@ defmodule Gorgon.Importer.Screenshots do
     Enum.reduce(s.notes, report, &Report.info(&2, "  " <> &1))
   end
 
-  defp save_images(%{kind: "preview", panel: panel} = s, images) when panel != nil do
+  defp save_images(%{kind: kind, panel: panel} = s, images)
+       when kind in ["preview", "view"] and panel != nil do
     date = Calendar.strftime(s.taken_at, "%Y-%m-%d")
     who = (s.horse && s.horse.name) || s.text.name || "unknown"
     slug = who |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "_") |> String.trim("_")
-    stem = Path.join([images, date, "#{slug}_#{Calendar.strftime(s.taken_at, "%H%M%S")}"])
+    suffix = if kind == "view", do: "_view", else: ""
+
+    stem =
+      Path.join([images, date, "#{slug}_#{Calendar.strftime(s.taken_at, "%H%M%S")}#{suffix}"])
+
     File.mkdir_p!(Path.dirname(stem))
     crop = copy_if(s.crop, stem <> ".jpg")
     mask = copy_if(s.mask, stem <> "_mask.png")
@@ -429,7 +502,7 @@ defmodule Gorgon.Importer.Screenshots do
       reference_width: s[:reference_width],
       relative_width: s[:relative_width],
       relative_height: s[:relative_height],
-      text: (s.kind == "preview" && Map.drop(s.text, [:retry])) || nil,
+      text: (s.kind in ["preview", "view"] && Map.drop(s.text, [:retry])) || nil,
       flags: s.flags,
       notes: s.notes,
       crop_path: crop_path,
@@ -497,7 +570,8 @@ defmodule Gorgon.Importer.Screenshots do
 
   defp fill_stats(_s, report), do: report
 
-  defp maybe_trash(%{kind: "preview", flags: []} = s, dir, true, report) do
+  defp maybe_trash(%{kind: kind, flags: []} = s, dir, true, report)
+       when kind in ["preview", "view"] do
     case PreviewScan.trash(Path.join(dir, s.file_name)) do
       :ok ->
         Repo.update_all(from(x in Screenshot, where: x.file_name == ^s.file_name),

@@ -1,10 +1,11 @@
 // preview_scan: reads a Project: Gorgon screenshot of the stable preview.
 //
-//   preview_scan analyze <screenshot.png> <crop.jpg> <mask.png>
+//   preview_scan analyze <screenshot.png> <crop.jpg> <mask.png> [full]
 //       Prints JSON: the preview panel (if any), its background, the horse
 //       silhouette's measurements and confidence numbers, and all text found
 //       below the panel (name, breed, parents, stats) with positions.
-//       Writes a half-size JPEG crop of panel + info and the silhouette mask (PNG).
+//       Writes a half-size JPEG crop of panel + info (full size with `full`)
+//       and the silhouette mask (PNG).
 //       Without a panel, infoText is the text of the whole image and no
 //       files are written.
 //   preview_scan ocr <screenshot.png> x,y,w,h [x,y,w,h ...]
@@ -236,9 +237,9 @@ func writeJPEG(_ img: CGImage, _ path: String) {
   if !CGImageDestinationFinalize(dest) { fail("cannot write \(path)") }
 }
 
-func writeCrop(_ img: CGImage, _ r: Rect, _ path: String) {
+func writeCrop(_ img: CGImage, _ r: Rect, _ path: String, full: Bool = false) {
   guard let crop = img.cropping(to: CGRect(x: r.x, y: r.y, width: r.w, height: r.h)) else { return }
-  let w = r.w / 2, h = r.h / 2
+  let w = full ? r.w : r.w / 2, h = full ? r.h : r.h / 2
   let ctx = CGContext(
     data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
     space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
@@ -279,7 +280,9 @@ case "ocr":
   print(String(data: try! JSONEncoder().encode(boxes), encoding: .utf8)!)
 
 case "analyze":
-  guard args.count == 5 else { fail("usage: preview_scan analyze <png> <crop.jpg> <mask.png>") }
+  guard args.count == 5 || (args.count == 6 && args[5] == "full")
+  else { fail("usage: preview_scan analyze <png> <crop.jpg> <mask.png> [full]") }
+  let full = args.count == 6
   let img = load(args[2])
   let w = img.width, h = img.height
   let p = pixels(img)
@@ -296,7 +299,7 @@ case "analyze":
     result = Result(
       imageWidth: w, imageHeight: h, panel: panel, background: bg, silhouette: sil,
       panelText: readText(img, panel), infoText: readText(img, info))
-    writeCrop(img, Rect(x: x0, y: panel.y, w: info.w, h: panel.h + info.h), args[3])
+    writeCrop(img, Rect(x: x0, y: panel.y, w: info.w, h: panel.h + info.h), args[3], full: full)
     writeMask(mask, panel.w, panel.h, args[4])
   } else {
     // No plain panel (settings menu open, bright light, or not a preview at

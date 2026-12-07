@@ -144,6 +144,35 @@ defmodule Gorgon.Importer.ScreenshotsTest do
       assert s.flags == ["panel_shape"]
     end
 
+    test "a rotated camera (side view) is flagged" do
+      s =
+        built("17-50-59")
+        |> Map.update!(:silhouette, &Map.merge(&1, %{"width" => 300, "height" => 250}))
+        |> Map.put(:width, 300)
+        |> Screenshots.judge([ref(~U[2026-12-04 17:43:30Z], 167)])
+
+      assert s.flags == ["not_head_on"]
+    end
+
+    test "an extra view: name and stat checks, no size" do
+      s =
+        built("17-50-59")
+        |> Screenshots.as_view()
+        |> Screenshots.judge([])
+
+      assert s.kind == "view"
+      assert s.flags == []
+      assert s.width == nil and s.relative_width == nil
+      assert "extra view (no size measured)" in s.notes
+
+      s =
+        built("17-50-59", fn t -> put_in(t.stats["toughness"], 44) end)
+        |> Screenshots.as_view()
+        |> Screenshots.judge([])
+
+      assert s.flags == ["stats_differ"]
+    end
+
     test "an unknown horse cut off by the panel edge" do
       s = built("19-48-46") |> Screenshots.judge([ref(~U[2026-12-04 17:43:30Z], 167)])
       assert s.horse == nil

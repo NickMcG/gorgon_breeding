@@ -184,3 +184,10 @@
 **Reasoning:** A horse that can't be bred still shows how genes map to traits and breed. Its single success removes 08C1 and 08E1 and leaves 08B2 recessive as the only CR 8 rule for a Standardbred.
 
 ---
+## 2026-12-07 — Extra views and the head-on check
+
+**Decision:** `mix gorgon.screenshots --view FILE` imports a shot as an extra view: full-size crop (`*_view.jpg`), the same name/stat/breed checks, a row in screenshots.csv, no size, and the Trash when unflagged. Standard previews whose silhouette is wider than 0.8 x its height are flagged `not_head_on`.
+
+**Reasoning:** Side and rotated views are needed to describe coat, markings and headgear (1267's white leg is only clear from the side), but the importer measured every preview as if head-on. Head-on silhouettes were 0.48-0.56 wide-to-tall in every standard shot; 1267's side views are about 2:1, so the check catches a forgotten `--view` even when a 197 shot is in the session.
+
+---

@@ -91,7 +91,10 @@ defmodule Mix.Tasks.Gorgon.Traits do
     end)
 
     info.("")
-    info.("At-least-k rules (a switch-like trait would need at least k positions; k still possible):")
+
+    info.(
+      "At-least-k rules (a switch-like trait would need at least k positions; k still possible):"
+    )
 
     for {{block, c}, {lo, hi}} <- Enum.sort(TraitFinder.count_floors(r.counts)),
         is_nil(breed) or Map.has_key?(blocks, block) do

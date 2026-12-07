@@ -127,7 +127,7 @@ export of a horse only fills `?` positions; known positions never change.
   restart (full genome imported 2026-12-06); it still cannot be bred. Marked released
   2026-12-06: moved to another of Nick's characters, so it can come back for more
   screenshots. Its genome and stats stay in the registry as a trial; visuals in
-  horse_stats.csv are provisional (one head-on shot). Ilmarian switch CR 17:
+  horse_stats.csv come from four shots (head-on and both sides). Ilmarian switch CR 17:
   1267 has only 7 of 20 D/x, so the Ilmarian threshold is <= 7; Ilmarian is checked
   after Standardbred, Statehelm and Plateau Pony (breeds fit #5, inactive until Nick
   approves).
@@ -203,6 +203,10 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    horse_stats.csv (Vision skips lone digits; a second high-contrast read of the
    label + value fixes them). Reference = median width of clean 197 shots within 3 h;
    a 3-hour window can straddle a camera move, so take a 197 shot right after moving it.
+   Extra views (camera rotated for coat/markings/headgear): `--view FILE` gives a
+   full-size crop and the name/stat checks but no size. The preview camera only
+   rotates around the vertical axis (no tilt). A silhouette wider than 0.8 x its
+   height is flagged `not_head_on`.
 4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).
