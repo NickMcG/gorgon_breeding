@@ -228,7 +228,8 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    whether it carries anything worthwhile: target alleles no active horse carries
    (e.g. the 7 Toughness alleles), alleles held by only one horse or one sex,
    headgear candidates (08B2 R), and how its foals with the best partner would
-   score. Builds on gorgon.target's availability check.
+   score. Builds on gorgon.target's availability check. Deferred until the overlay
+   UI exists (Phase 6), so it can run beside the game (Nick, 2026-12-07).
    5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).
