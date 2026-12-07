@@ -183,6 +183,12 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
   (199 +10, 223 +4): 4 of 4 out-of-sample horses came in high. Virility was
   over-predicted on both (199 -2, 223 -4), so the Virility pattern is not
   consistent. Check per-stat bias in the Phase 3 refit.
+- Third out-of-sample check (2026-12-07, fit #3, from each foal's own genome): 227
+  (197 x 199, male Sb) mean abs error 2.5, 228 (226 x 201, male Sb) 2.3; largest
+  misses Virility +5 (227), Intelligence -4 (228). Friendliness +3 and 0, so the
+  "Friendliness comes in high" pattern weakens (6 of 6 now >= 0). Scores 387 and 422:
+  neither beats 197 (490). The preview's "Stabled" date on both is 12/04/2026 (the
+  mating date, not the birth on 12/07).
 
 ## Build phases
 
