@@ -18,6 +18,9 @@ defmodule Gorgon.Engine.Predict do
   foals whose breed is certain under all of them. A breed's basis is `:rule`
   only when all of its foals are certain. `exact` is then only the chance of
   reaching the Standardbred threshold, an upper bound on being Standardbred.
+
+  With `keep_samples: true` the result also has `foals`, every simulated
+  foal as `{breed, stats}`, and `dist`, the exact per-position distribution.
   """
 
   alias Gorgon.Engine.{BreedRule, StatModel}
@@ -56,7 +59,7 @@ defmodule Gorgon.Engine.Predict do
 
     all_stats = values |> Map.values() |> List.flatten()
 
-    %{
+    result = %{
       samples: samples,
       seed: seed,
       expected_mixed: Offspring.expected_mixed(dist),
@@ -66,6 +69,16 @@ defmodule Gorgon.Engine.Predict do
       stats: summarize(profile, all_stats),
       stats_by_breed: Map.new(values, fn {b, list} -> {b, summarize(profile, list)} end)
     }
+
+    # Every simulated foal as {breed, stats}, and the exact distribution, for
+    # callers that score them (not stored: tuples don't encode as JSON).
+    if opts[:keep_samples],
+      do:
+        Map.merge(result, %{
+          foals: for({b, list} <- values, st <- list, do: {b, st}),
+          dist: dist
+        }),
+      else: result
   end
 
   defp context(profile, params, dist, orders) do

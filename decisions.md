@@ -191,3 +191,17 @@
 **Reasoning:** Side and rotated views are needed to describe coat, markings and headgear (1267's white leg is only clear from the side), but the importer measured every preview as if head-on. Head-on silhouettes were 0.48-0.56 wide-to-tall in every standard shot; 1267's side views are about 2:1, so the check catches a forgotten `--view` even when a 197 shot is in the session.
 
 ---
+## 2026-12-07 — Phase 4 part 1: target solver and pair ranking
+
+**Decision:** The target is solved per position: the state (dominant-shown or recessive) whose stat effect scores higher, with the breed's own switch all dominant and every breed that may be checked first kept below its smallest threshold. Pairs are ranked by the expected score of the next foal, counting other breeds as 0, with the chance of beating the best recorded colt and filly. Score: six stats capped at 100 plus 0.1 x Intelligence (Nick). Headgear is a what-if (`--assume`). Matings gained a `pregnant` result so pregnant mares drop out of the ranking.
+
+**Reasoning:** The gene table has no position that trades one stat for another, so a per-position choice is optimal and needs no search. Ranking by next-foal value is simple and honest about the breed risk; the two-generation look-ahead comes next, built on the same scoring. Reporting alleles that nobody in the stable carries turned up the main limit: Toughness cannot reach 100 without an outside horse.
+
+---
+## 2026-12-07 — Re-activating an active fit switched it off
+
+**Decision:** `Learning.activate/1` now sets the chosen fit active by id after deactivating its kind, and a test activates the same fit twice.
+
+**Reasoning:** The old code built a changeset from the loaded struct; when the fit was already active, Ecto saw no change and saved nothing, so the preceding update left no fit of that kind active. This happened to breeds fit #5 (a second `--activate 5`). Nick re-activates it; fits are activated only by Nick.
+
+---

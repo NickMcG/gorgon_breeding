@@ -70,8 +70,11 @@ export of a horse only fills `?` positions; known positions never change.
   Statehelm 15-18; Plateau Pony <= 17. Forced: Standardbred before Blanketed and
   Plateau Pony; Statehelm before Plateau Pony. Correction: "Standardbred is
   checked first" is NOT shown by the data; Statehelm (at threshold 18) or Calico
-  may come before it. So a Standardbred target should keep its Statehelm switch
-  below 15 and its Calico switch low. Blanketed and Calico thresholds are open.
+  may come before it. Blanketed and Calico thresholds are open. Breeds fit #5
+  (36 horses, adds 1267 as the first Ilmarian): a Standardbred is certain only with
+  Statehelm switch <= 17 and Calico switch <= 14 showing D or x (in orders where
+  either is checked first). 197 and 226 have Calico 14, so some of their foals
+  are uncertain.
 - Stats are fixed at birth. Stat effects are on every chromosome except CR 4.
   Count genes on CR 1-8 plus the active breed's 4 chromosomes:
   `stat = clamp(0, cap, base[breed][stat] + w[stat] * (positive - negative))`.
@@ -207,6 +210,19 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    full-size crop and the name/stat checks but no size. The preview camera only
    rotates around the vertical axis (no tilt). A silhouette wider than 0.8 x its
    height is flagged `not_head_on`.
-4. Solver + planner. 5. Stable management/culling. 6. Real overlay + watcher + packaging.
+4. Solver + planner (branch phase4/solver). Nick's choices 2026-12-07: score = six
+   stats capped at 100 + 0.1 x Intelligence; headgear only as a what-if; build the
+   target solver and one-generation pair ranking first, the two-generation look-ahead
+   after. `mix gorgon.target [--assume 08B2=R] [--positions]`: wanted state per
+   position (no position trades stats; the CR 9 switch has no stat effects, so
+   12-of-20 costs nothing), per-stat ceilings and surplus, alleles nobody carries.
+   2026-12-07 (fit #3): ideal ceilings 116-136 (Intelligence 148); with only the
+   stable's alleles Toughness tops out at 88 (7 Toughness alleles carried by no
+   active horse: 01A2 R, 03B4 R, 03J2 R, 10B1 D, 11G1 D, 11J3 D, 12E3 R), so
+   Toughness 100 needs an outside horse. `mix gorgon.plan [--top N] [--sire X]
+   [--dam Y]`: every legal pair ranked by the expected score of the next foal
+   (0 if not Standardbred), P(beats best colt / filly), expected wanted positions;
+   mares marked `pregnant` in matings.csv are left out.
+   5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

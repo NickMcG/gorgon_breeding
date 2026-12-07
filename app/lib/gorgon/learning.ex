@@ -280,7 +280,10 @@ defmodule Gorgon.Learning do
           from(f in ModelFit, where: f.species == ^fit.species and f.kind == ^fit.kind)
           |> Repo.update_all(set: [active: false])
 
-          fit |> Ecto.Changeset.change(active: true) |> Repo.update!()
+          # Set by id: a changeset from the loaded struct would see no change
+          # when the fit was already active, and leave it switched off.
+          from(f in ModelFit, where: f.id == ^fit.id) |> Repo.update_all(set: [active: true])
+          Repo.get!(ModelFit, fit.id)
         end)
     end
   end

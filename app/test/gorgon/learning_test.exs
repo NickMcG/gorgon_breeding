@@ -68,6 +68,11 @@ defmodule Gorgon.LearningTest do
     assert Engine.active_model().id == fit.id
     assert Learning.pending_notices() == []
 
+    # Activating it again keeps it active (2026-12-07: a second
+    # `--activate 5` left no breeds fit active).
+    assert {:ok, %{active: true}} = Learning.activate(fit.id)
+    assert Engine.active_model().id == fit.id
+
     {:ok, %{result: result}} = Engine.predict("Baby Horse 197", "Baby Horse 199", samples: 200)
     assert result["model_version"] == fit.version
   end

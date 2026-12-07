@@ -7,7 +7,7 @@ defmodule Gorgon.Engine do
 
   import Ecto.Query
 
-  alias Gorgon.Engine.{Predict, StatModel}
+  alias Gorgon.Engine.{Plan, Predict, StatModel, Target}
   alias Gorgon.Genetics.{Genome, Offspring}
   alias Gorgon.Importer.Report
   alias Gorgon.Registry
@@ -69,6 +69,122 @@ defmodule Gorgon.Engine do
       {:ok, %{sire: sire, dam: dam, model: fit, result: result}}
     end
   end
+
+  @doc """
+  The target genome for `breed` under the active fits, with every active
+  horse's progress toward it and the alleles no active horse carries.
+  Options: `:assume` (`[{index, :expressed | :recessive}]`).
+  """
+  def target(breed \\ "Standardbred", opts \\ []) do
+    profile = @profile
+
+    case active_model(profile) do
+      nil ->
+        {:error, :no_model}
+
+      fit ->
+        params = params(fit)
+
+        target =
+          Target.solve(profile, params, breed, Keyword.put(opts, :orders, breed_orders(profile)))
+
+        horses = stable_genomes(profile)
+        genomes = for h <- horses, do: {h.horse.name, h.states}
+
+        rows =
+          for h <- horses do
+            breed_shown = h.observation && h.observation.breed_shown
+
+            Map.merge(h, %{
+              progress: Target.progress(profile, target, h.states),
+              score: h.observation && Target.score(observed_stats(profile, h.observation)),
+              predicted_score:
+                breed_shown &&
+                  Target.score(StatModel.predict(profile, params, h.states, breed_shown))
+            })
+          end
+
+        {:ok,
+         %{
+           model: fit,
+           target: target,
+           horses: rows,
+           availability: Target.availability(profile, params, target, genomes)
+         }}
+    end
+  end
+
+  @doc """
+  Ranks every legal pair (active male x active female, both with a genome,
+  mare not pregnant) by the expected score of the next foal toward the
+  target. Options: `:breed`, `:samples`, `:seed`, `:sires`, `:dams` (name
+  lists to restrict to), `:assume`.
+  """
+  def plan(opts \\ []) do
+    profile = @profile
+    breed = opts[:breed] || "Standardbred"
+
+    with {:ok, t} <- target(breed, Keyword.take(opts, [:assume])) do
+      pregnant = pregnant_dam_ids()
+      horses = stable_genomes(profile)
+
+      pick = fn sex, names ->
+        for h <- horses,
+            h.horse.sex == sex,
+            names == nil or h.horse.name in names,
+            do: %{
+              name: h.horse.name,
+              id: h.horse.id,
+              states: h.states,
+              virility: h.observation && h.observation.virility
+            }
+      end
+
+      sires = pick.("male", opts[:sires])
+      {busy, dams} = Enum.split_with(pick.("female", opts[:dams]), &(&1.id in pregnant))
+
+      best =
+        for h <- t.horses,
+            h.score,
+            h.observation.breed_shown == breed,
+            reduce: %{} do
+          acc ->
+            Map.update(
+              acc,
+              h.horse.sex,
+              {h.score, h.horse.name},
+              &max(&1, {h.score, h.horse.name})
+            )
+        end
+
+      pairs =
+        Plan.rank(profile, params(t.model), t.target, sires, dams,
+          samples: opts[:samples],
+          seed: opts[:seed],
+          priors: priors(profile),
+          breed_orders: breed_orders(profile),
+          best: Map.new(best, fn {sex, {score, _}} -> {sex, score} end)
+        )
+
+      {:ok, Map.merge(t, %{pairs: pairs, best: best, pregnant: Enum.map(busy, & &1.name)})}
+    end
+  end
+
+  defp pregnant_dam_ids do
+    Repo.all(from m in Gorgon.Registry.Mating, where: m.result == "pregnant", select: m.dam_id)
+  end
+
+  @doc "Active horses with a genome: `%{horse, states, observation}`."
+  def stable_genomes(profile \\ @profile) do
+    for h <- Registry.list_horses(species: profile.name(), status: "active"),
+        s = Registry.current_states(h.id),
+        s != nil,
+        do: %{horse: h, states: s, observation: Registry.get_observation(h.id)}
+  end
+
+  @doc "A horse's recorded stats as `%{stat => value}` (nil when not recorded)."
+  def observed_stats(profile \\ @profile, obs),
+    do: Map.new(profile.stats(), &{&1, Map.get(obs, &1)})
 
   @doc "The game's mating chances for a pair, from their recorded Virility/Fertility."
   def mating_chances(sire, dam) do
