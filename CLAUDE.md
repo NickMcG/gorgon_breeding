@@ -223,6 +223,12 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    [--dam Y]`: every legal pair ranked by the expected score of the next foal
    (0 if not Standardbred), P(beats best colt / filly), expected wanted positions;
    mares marked `pregnant` in matings.csv are left out.
+   Planned (Nick's idea, 2026-12-07): "gene hunting" mode. Export a wild horse's
+   genes in the field (Genes_WildHorse.txt) and have the app say, before capture,
+   whether it carries anything worthwhile: target alleles no active horse carries
+   (e.g. the 7 Toughness alleles), alleles held by only one horse or one sex,
+   headgear candidates (08B2 R), and how its foals with the best partner would
+   score. Builds on gorgon.target's availability check.
    5. Stable management/culling. 6. Real overlay + watcher + packaging.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).
