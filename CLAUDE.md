@@ -95,12 +95,12 @@ export of a horse only fills `?` positions; known positions never change.
   The game shows both when a pair is picked, without committing; readings are in
   docs/data/matings.csv (result `checked`). Untested: whether either is capped at
   high values (197 x 201 would be 78.75 / 61.50).
-- Timing (Nick, 2026-12-07; game knowledge, not measured): foals can breed at
-  birth. A mating takes a few hours (stallion and mare both busy); the stallion
-  then rests about 2 hours, the mare recovers about 2 hours after foaling.
-  Pregnancy is about 3 days (base 3, can be modified; planning uses 3). So time is
-  set by pregnancies: one foal per mare per ~3-day round; stallions can cover
-  several mares per round.
+- Timing (Nick, 2026-12-07, unmodified values read in game): a mating takes 3 h 24 min
+  (stallion and mare both busy); gestation 3 days; recovery 2 h 38 min (a stallion
+  after any mating attempt; a mare after a failed attempt or after foaling). Foals
+  can breed at birth. Gestation can be modified; planning uses these base values.
+  A full round for a mare: 3 h 24 min + 3 days + 2 h 38 min = 3 days 6 h 2 min.
+  A stallion can cover a new mare every 6 h 2 min. Time is set by pregnancies.
 - Stable (Nick, 2026-12-07): 24 slots; 3 hold non-breedable animals (2 combat pets,
   1 mount: a non-breedable Standardbred, stats 73/69/100+/100+/100+/53/83). Slots
   can be added rarely and permanently. 4 free on 2026-12-07.

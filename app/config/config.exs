@@ -23,8 +23,12 @@ config :gorgon,
   # breeding program (2 combat pets, 1 non-breedable mount; Nick, 2026-12-07).
   stable_slots: 24,
   reserved_slots: 3,
-  # Days per breeding round (pregnancy; Nick: base 3, can be modified).
-  round_days: 3,
+  # Breeding timing in minutes, unmodified game values (Nick, 2026-12-07):
+  # mating 3 h 24 min, gestation 3 days, recovery 2 h 38 min (stallion after
+  # any attempt; mare after a failed attempt or foaling).
+  mating_minutes: 204,
+  gestation_minutes: 3 * 24 * 60,
+  recovery_minutes: 158,
   ecto_repos: [Gorgon.Repo],
   generators: [timestamp_type: :utc_datetime]
 

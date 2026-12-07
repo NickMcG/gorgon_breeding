@@ -133,6 +133,8 @@ defmodule Mix.Tasks.Gorgon.Plan do
       )
     end
 
+    print_timing(r.round)
+
     info("")
 
     info(
@@ -158,6 +160,39 @@ defmodule Mix.Tasks.Gorgon.Plan do
     info(
       "Estimates: next-round values use the fast estimate (checked against simulation: within ~7 points)."
     )
+  end
+
+  # Mating and recovery times (unmodified game values): a stallion covers his
+  # next mare after mating + recovery; each mare's round adds gestation.
+  defp print_timing([]), do: :ok
+
+  defp print_timing(round) do
+    mating = Application.get_env(:gorgon, :mating_minutes, 204)
+    gestation = Application.get_env(:gorgon, :gestation_minutes, 4320)
+    recovery = Application.get_env(:gorgon, :recovery_minutes, 158)
+
+    for {sire, ps} <- Enum.group_by(round, & &1.sire), length(ps) > 1 do
+      n = length(ps)
+
+      info(
+        "  #{short(sire)} covers #{n} mares one after another: the last mating ends " <>
+          "#{duration((n - 1) * (mating + recovery) + mating)} after the first starts"
+      )
+    end
+
+    info(
+      "  each mare: mating #{duration(mating)} + gestation #{duration(gestation)} + recovery " <>
+        "#{duration(recovery)} = #{duration(mating + gestation + recovery)} per round"
+    )
+  end
+
+  defp duration(min) do
+    {d, rest} = {div(min, 1440), rem(min, 1440)}
+    {h, m} = {div(rest, 60), rem(rest, 60)}
+
+    [{d, "d"}, {h, "h"}, {m, "min"}]
+    |> Enum.reject(fn {v, _} -> v == 0 end)
+    |> Enum.map_join(" ", fn {v, u} -> "#{v} #{u}" end)
   end
 
   defp partners(%{partners: []}), do: ""
