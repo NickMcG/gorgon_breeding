@@ -18,7 +18,7 @@ defmodule Gorgon.Importer.MatingLog do
 
   @doc """
   `attrs`: `sire`, `dam`, `result` (full names), and optionally `date`
-  (`Date`, default today), `foal`, `success_chance`, `male_chance`, `notes`.
+  (`Date`, default today on this Mac's local clock), `foal`, `success_chance`, `male_chance`, `notes`.
   Returns `{:updated | :appended, row_map}`.
   """
   def record(path, attrs) do
@@ -65,7 +65,7 @@ defmodule Gorgon.Importer.MatingLog do
 
   defp append(path, eol, lines, attrs) do
     row = %{
-      "date" => Date.to_iso8601(attrs[:date] || Date.utc_today()),
+      "date" => Date.to_iso8601(attrs[:date] || NaiveDateTime.to_date(NaiveDateTime.local_now())),
       "sire" => attrs.sire,
       "dam" => attrs.dam,
       "result" => attrs.result,
