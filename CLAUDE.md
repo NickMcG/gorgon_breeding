@@ -325,6 +325,8 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    so the app and `mix gorgon.*` see the same data. Paths (docs/data, Reports,
    Screenshots) are fixed at build time: rebuild after moving the repo, and after
    code changes. Dev workflow (`mix phx.server` + `cargo tauri dev`) unchanged.
+   Nick pinned the built app to the Dock (2026-12-09); the pin survived a rebuild
+   (verified). Placeholder icon: 197's head (docs/icon.png, app/scripts/make_icon.swift).
    Next: 6e gene hunting.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).
