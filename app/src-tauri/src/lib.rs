@@ -11,6 +11,11 @@
 //! Ctrl+Option+B switches between them (and shows a hidden window);
 //! Ctrl+Option+Shift+B hides or shows the window. Pages call the `collapse`
 //! and `expand` commands (see assets/js/app.js) for the same switch.
+//!
+//! A packaged build (Phase 6d) also starts and stops the bundled server; see
+//! `server.rs`.
+
+mod server;
 
 use std::sync::Mutex;
 
@@ -224,22 +229,31 @@ pub fn run() {
                 })
                 .build(),
         )
+        .manage(server::Server::default())
         .invoke_handler(tauri::generate_handler![collapse, expand])
         .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
+            app.handle().plugin(
+                tauri_plugin_log::Builder::default()
+                    .level(log::LevelFilter::Info)
+                    .build(),
+            )?;
             // The window starts hidden (tauri.conf.json) so it never flashes
             // at the default position; dock it, then show it.
             let window = app.get_webview_window("main").expect("main window missing");
             place_expanded(&window)?;
             window.show()?;
+            // Packaged app: start the bundled server (debug builds use the
+            // dev server from `mix phx.server`).
+            if !cfg!(debug_assertions) {
+                server::start(app.handle());
+            }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while building tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                server::stop(app);
+            }
+        });
 }

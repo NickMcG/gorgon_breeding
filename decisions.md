@@ -284,3 +284,10 @@
 **Reasoning:** A separate page keeps the normal pages unchanged and usable in a browser, and avoids putting strip data in every page's assigns. Granting the commands explicitly to the remote origin avoids depending on default command access for remote URLs.
 
 ---
+## 2026-12-09 — 6d: release bundled as a resource, started by the shell; shared database
+
+**Decision:** The packaged app bundles a prod `mix release` (with ERTS) as a Tauri resource and starts/stops it from Rust, instead of a Tauri `externalBin` sidecar. The release uses the same SQLite file as the dev mix tasks, listens on 127.0.0.1 only, and reuses an already-running server on port 4000.
+
+**Reasoning:** `externalBin` expects a single executable, and a release is a directory (a single-binary wrapper like Burrito adds a dependency for no gain here). Sharing the database keeps the app and `mix gorgon.*` consistent; the CSVs remain the source of truth either way. Reusing a running server lets Nick keep using `mix phx.server` without a port clash.
+
+---

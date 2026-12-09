@@ -11,7 +11,12 @@ defmodule Gorgon.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      releases: [
+        # Packaged inside the Tauri app (scripts/package.sh); includes ERTS,
+        # so it runs without asdf.
+        gorgon: [include_executables_for: [:unix], include_erts: true]
+      ]
     ]
   end
 

@@ -2,10 +2,7 @@
 <meta charset="utf-8">
 <title>Gorgon Breeding</title>
 <body style="font: 13px -apple-system, sans-serif; background: #1d232a; color: #a6adbb; padding: 1em">
-<p>Waiting for the breeding server at <code>http://localhost:4000</code>…</p>
-<p>Start it with <code>cd app &amp;&amp; mix phx.server</code>.</p>
-<script>
-  // Placeholder until packaging (6d) starts the server with the window.
-  setInterval(() => fetch("http://localhost:4000/strip", {mode: "no-cors"})
-    .then(() => location.replace("http://localhost:4000/")).catch(() => {}), 2000)
-</script>
+<p>Starting the breeding server…</p>
+<p style="opacity: .6">This page is replaced as soon as <code>http://localhost:4000</code>
+answers (a few seconds). If it stays, see
+<code>~/Library/Logs/GorgonBreeding/server.log</code>.</p>

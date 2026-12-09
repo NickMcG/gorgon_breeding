@@ -204,3 +204,27 @@ Each step is usable on its own (in a browser before the shell exists).
   strip's placement beside the game (needs Nick).
 - Open: where the strip sits (centred right edge may cover game UI) and its
   size; easy to change after use.
+
+## 6d as built (2026-12-09)
+
+- `app/scripts/package.sh`: `MIX_ENV=prod` deps, compile, `assets.deploy`,
+  `mix release gorgon --path src-tauri/server` (ERTS included), digest clean,
+  then `cargo tauri build --config tauri.bundle.json` (that file adds
+  `server/` as a bundle resource, kept out of tauri.conf.json so dev builds
+  do not need it).
+- Not a Tauri "sidecar" (externalBin wants one binary; a release is a
+  folder): the shell runs `Resources/server/bin/gorgon start` itself
+  (`server.rs`) with `PHX_SERVER=true`, `PORT=4000`,
+  `RELEASE_DISTRIBUTION=none` (no epmd), output appended to
+  ~/Library/Logs/GorgonBreeding/server.log. It polls 127.0.0.1:4000, then
+  navigates the window from the "starting" placeholder to `/`. On quit:
+  SIGTERM, SIGKILL after 5 s. Debug builds never start a server.
+- Prod config (runtime.exs): the dev database file (shared with the mix
+  tasks), a secret key generated once in Application Support, bound to
+  127.0.0.1, `check_origin` localhost/127.0.0.1, no SSL.
+- Verified here: package built; launching the app started the server in ~3 s
+  (migrations up, 127.0.0.1:4000), the window loaded the pages with a live
+  socket; quitting stopped it (port free, no server or epmd left).
+- Limits: unsigned (fine on this Mac); paths and code are fixed at build
+  time, so rebuild after changes; if the app is force-killed, its server
+  keeps running and the next launch reuses it.

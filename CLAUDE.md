@@ -316,6 +316,15 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    needing a result, inbox count). Ctrl+Option+B switches (the ⇥ tab-bar button
    collapses, a click on the strip expands); Ctrl+Option+Shift+B hides/shows.
    Shell-only buttons show only inside the shell (`window.__TAURI__`).
-   Next: 6d packaging, 6e gene hunting.
+   6d (2026-12-09): `app/scripts/package.sh` builds
+   app/src-tauri/target/release/bundle/macos/Gorgon Breeding.app (~41 MB): a prod
+   release (with ERTS) bundled as a resource; the app starts it on launch (local
+   only, 127.0.0.1:4000; log ~/Library/Logs/GorgonBreeding/server.log), loads the
+   pages when it answers, and stops it on quit. If port 4000 already answers
+   (`mix phx.server`), it uses that server instead. It shares the dev database,
+   so the app and `mix gorgon.*` see the same data. Paths (docs/data, Reports,
+   Screenshots) are fixed at build time: rebuild after moving the repo, and after
+   code changes. Dev workflow (`mix phx.server` + `cargo tauri dev`) unchanged.
+   Next: 6e gene hunting.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).
