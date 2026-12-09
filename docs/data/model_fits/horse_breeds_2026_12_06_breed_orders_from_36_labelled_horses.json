@@ -1352,8 +1352,8 @@
     ]
   },
   "kind": "breeds",
+  "notes": "42 feasible priority orders with threshold ranges (unknown switch positions may be either state).",
   "species": "Horse",
   "fitted_on": "2026-12-06",
-  "sample_size": 36,
-  "notes": "42 feasible priority orders with threshold ranges (unknown switch positions may be either state)."
+  "sample_size": 36
 }

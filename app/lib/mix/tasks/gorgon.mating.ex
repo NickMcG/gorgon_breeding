@@ -79,10 +79,9 @@ defmodule Mix.Tasks.Gorgon.Mating do
 
     Mix.shell().info(
       "#{how} #{Path.basename(path)}: " <>
-        Enum.map_join(
-          ~w(date sire dam result success_chance male_chance foal notes),
-          ",",
-          &row[&1]
+        Gorgon.Importer.CsvFile.encode(
+          ~w(date sire dam result success_chance male_chance foal notes started_at),
+          row
         )
     )
 

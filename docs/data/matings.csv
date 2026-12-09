@@ -1,28 +1,29 @@
-date,sire,dam,result,success_chance,male_chance,foal,notes
-2026-07-12,Baby Horse 188,,foal,,,Baby Horse 201,date is foal stabled date; dam not shown in game
-2026-07-20,,Wild Horse Female 02B1,foal,,,Baby Horse 207,date is foal stabled date; sire not shown in game
-2026-08-14,Baby Horse 188,Baby Horse 207,foal,,,Baby Horse 220,date is foal stabled date
-2026-08-17,Baby Horse 188,Wild Horse St Female,foal,,,Baby Horse 221,date is foal stabled date
-2026-08-17,Baby Horse 188,Baby Horse 220,foal,,,Baby Horse 223,date is foal stabled date
-2026-08-20,Baby Horse 188,Baby Horse 221,foal,,,Baby Horse 224,date is foal stabled date
-2026-11-30,Baby Horse 188,Baby Horse 199,foal,,,Baby Horse 225,date is foal stabled date
-2026-11-30,Baby Horse 197,Baby Horse 201,foal,,,Baby Horse 226,date is foal stabled date
-2026-12-04,Baby Horse 197,Baby Horse 199,none,,,,saved prediction #2
-2026-12-04,Baby Horse 226,Baby Horse 201,none,,,,saved prediction #1
-2026-12-04,Baby Horse 197,Baby Horse 199,foal,,,Baby Horse 227,second attempt succeeded: 199 pregnant (2026-12-04); saved prediction #2
-2026-12-04,Baby Horse 226,Baby Horse 201,foal,,,Baby Horse 228,second attempt succeeded: 201 pregnant (2026-12-04); saved prediction #1
-2026-12-04,Baby Horse 188,Wild Horse Female 02B1,checked,65.25,58.50,,corrected (first reported 62.25)
-2026-12-04,Baby Horse 188,Wild Horse St Female,checked,59.25,70.50,,
-2026-12-04,Baby Horse 188,Wild Horse Cl Female,checked,59.50,70.00,,
-2026-12-04,Baby Horse 188,Baby Horse 207,checked,59.50,70.00,,
-2026-12-04,Baby Horse 188,Baby Horse 220,checked,64.25,60.50,,
-2026-12-04,Baby Horse 188,Baby Horse 221,checked,63.25,62.50,,
-2026-12-04,Baby Horse 223,Wild Horse Female 02B1,checked,59.25,46.50,,
-2026-12-04,Baby Horse 223,Wild Horse St Female,checked,53.25,58.50,,
-2026-12-04,Baby Horse 223,Wild Horse Cl Female,checked,53.50,58.00,,corrected (first reported 58.50)
-2026-12-04,Baby Horse 223,Baby Horse 207,checked,53.50,58.00,,
-2026-12-04,Baby Horse 223,Baby Horse 220,checked,58.25,48.50,,
-2026-12-04,Baby Horse 223,Baby Horse 221,checked,57.25,50.50,,
-2026-12-07,Baby Horse 197,Baby Horse 220,pregnant,,,,foal due 2026-12-10
-2026-12-07,Baby Horse 226,Baby Horse 221,pending,,,,
-2026-12-07,Baby Horse 197,Wild Horse Female 02B1,pending,,,,
+date,sire,dam,result,success_chance,male_chance,foal,notes,started_at
+2026-07-12,Baby Horse 188,,foal,,,Baby Horse 201,date is foal stabled date; dam not shown in game,
+2026-07-20,,Wild Horse Female 02B1,foal,,,Baby Horse 207,date is foal stabled date; sire not shown in game,
+2026-08-14,Baby Horse 188,Baby Horse 207,foal,,,Baby Horse 220,date is foal stabled date,
+2026-08-17,Baby Horse 188,Wild Horse St Female,foal,,,Baby Horse 221,date is foal stabled date,
+2026-08-17,Baby Horse 188,Baby Horse 220,foal,,,Baby Horse 223,date is foal stabled date,
+2026-08-20,Baby Horse 188,Baby Horse 221,foal,,,Baby Horse 224,date is foal stabled date,
+2026-11-30,Baby Horse 188,Baby Horse 199,foal,,,Baby Horse 225,date is foal stabled date,
+2026-11-30,Baby Horse 197,Baby Horse 201,foal,,,Baby Horse 226,date is foal stabled date,
+2026-12-04,Baby Horse 197,Baby Horse 199,none,,,,saved prediction #2,
+2026-12-04,Baby Horse 226,Baby Horse 201,none,,,,saved prediction #1,
+2026-12-04,Baby Horse 197,Baby Horse 199,foal,,,Baby Horse 227,second attempt succeeded: 199 pregnant (2026-12-04); saved prediction #2,
+2026-12-04,Baby Horse 226,Baby Horse 201,foal,,,Baby Horse 228,second attempt succeeded: 201 pregnant (2026-12-04); saved prediction #1,
+2026-12-04,Baby Horse 188,Wild Horse Female 02B1,checked,65.25,58.50,,corrected (first reported 62.25),
+2026-12-04,Baby Horse 188,Wild Horse St Female,checked,59.25,70.50,,,
+2026-12-04,Baby Horse 188,Wild Horse Cl Female,checked,59.50,70.00,,,
+2026-12-04,Baby Horse 188,Baby Horse 207,checked,59.50,70.00,,,
+2026-12-04,Baby Horse 188,Baby Horse 220,checked,64.25,60.50,,,
+2026-12-04,Baby Horse 188,Baby Horse 221,checked,63.25,62.50,,,
+2026-12-04,Baby Horse 223,Wild Horse Female 02B1,checked,59.25,46.50,,,
+2026-12-04,Baby Horse 223,Wild Horse St Female,checked,53.25,58.50,,,
+2026-12-04,Baby Horse 223,Wild Horse Cl Female,checked,53.50,58.00,,corrected (first reported 58.50),
+2026-12-04,Baby Horse 223,Baby Horse 207,checked,53.50,58.00,,,
+2026-12-04,Baby Horse 223,Baby Horse 220,checked,58.25,48.50,,,
+2026-12-04,Baby Horse 223,Baby Horse 221,checked,57.25,50.50,,,
+2026-12-07,Baby Horse 197,Baby Horse 220,pregnant,,,,foal due 2026-12-10,
+2026-12-07,Baby Horse 226,Baby Horse 221,pregnant,,,,"start worked back from 'born in 1 day 8 hours' read 2026-12-09 07:58 (game shows whole hours, so up to 1 h early)",2026-12-07 12:34
+2026-12-07,Baby Horse 197,Wild Horse Female 02B1,pregnant,,,,start worked back from 'born in 1 day 17 hours' read 2026-12-09 07:58 (up to 1 h early),2026-12-07 21:34
+2026-12-08,Baby Horse 197,Baby Horse 201,pregnant,,,,mated after the plan run 2026-12-08 22:02; success chance not read,
