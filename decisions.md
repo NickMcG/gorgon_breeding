@@ -241,3 +241,10 @@
 **Reasoning:** Lets Nick record results without hand-editing until the UI exists. In-place updates keep one row per attempt; matching the file's line ending avoids the mixed CRLF/LF file that appending from the shell had produced.
 
 ---
+## 2026-12-08 — Phase 6 design choices
+
+**Decision:** CSVs in docs/data stay the source of truth, with the UI writing them and re-importing; matings.csv gains `started_at` for countdowns; screenshot reads are confirmed with Keep; a collapsed strip shows free slots, the next timer and the inbox count; phase6/overlay branches from phase4/solver (no merge to main yet). Model fits will also be written to docs/data/model_fits/ as JSON.
+
+**Reasoning:** Nick's answers to the Phase 6 design questions. Fits were the one piece of state that existed only in the SQLite database (outside Dropbox and git), so losing it would lose the active fit and the activation history.
+
+---

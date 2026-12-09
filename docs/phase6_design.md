@@ -1,7 +1,6 @@
 # Phase 6: Overlay UI — Design (draft for review)
 
-Status: proposal, 2026-12-08. Nothing here is built yet. Decisions marked
-**(choose)** need Nick's answer; each has a recommendation.
+Status: reviewed by Nick 2026-12-08 (answers at the end). Nothing built yet.
 
 ## Goal
 
@@ -143,13 +142,15 @@ Each step is usable on its own (in a browser before the shell exists).
   by one horse or one sex, headgear candidates, and the best expected foal
   with a stable partner. Then it is archived as today.
 
-## Questions for Nick
+## Nick's answers (2026-12-08)
 
-1. Keep the CSVs as the source of truth, with the UI writing them? (recommended: yes)
-2. Add `started_at` to matings.csv for countdowns? (recommended: yes)
-3. Screenshot values: confirm each import with **Keep** (recommended), or
-   write unflagged reads automatically and only ask about flagged ones?
-4. Collapsed strip, and its content: slots, next timer, inbox count?
-5. Branches: main still holds only the initial commit; phases 1–5 are stacked on
-   unmerged branches (phase4/solver holds them all). Merge phase4/solver
-   into main before starting `phase6/overlay`? (recommended: yes)
+1. Source of truth: the CSVs stay; the SQLite database (in use since Phase 1)
+   is rebuilt from them. Gap to close in 6a: model fits and saved predictions
+   exist only in the database, so each saved fit is also written to
+   `docs/data/model_fits/` (JSON) and re-loaded on import.
+2. `started_at` in matings.csv: yes.
+3. Screenshot imports: confirm each with **Keep** for now.
+4. Collapsed strip: yes, with free slots, the next timer and the inbox count;
+   revisit after use.
+5. Branches: stay stacked for now (`phase6/overlay` from `phase4/solver`); Nick
+   will open PRs to review later.
