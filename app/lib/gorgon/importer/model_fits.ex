@@ -16,7 +16,12 @@ defmodule Gorgon.Importer.ModelFits do
     |> Path.join("*.json")
     |> Path.wildcard()
     |> Enum.sort()
-    |> Enum.reduce(report, fn path, report ->
+    |> load_files(report)
+  end
+
+  @doc "Insert fits from JSON files that are not in the database yet (by version)."
+  def load_files(paths, report \\ Report.new()) do
+    Enum.reduce(paths, report, fn path, report ->
       fit = path |> File.read!() |> Jason.decode!()
 
       attrs = %{

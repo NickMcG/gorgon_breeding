@@ -12,63 +12,49 @@ defmodule GorgonWeb.Layouts do
   embed_templates "layouts/*"
 
   @doc """
-  Renders your app layout.
-
-  This function is typically invoked from every template,
-  and it often contains your application menu, sidebar,
-  or similar.
-
-  ## Examples
-
-      <Layouts.app flash={@flash}>
-        <h1>Content</h1>
-      </Layouts.app>
-
+  The overlay layout: a narrow column (the overlay window is about 400 pt
+  wide) with a tab bar. `active` is the current tab (:now, :plan, :stable).
   """
-  attr :flash, :map, required: true, doc: "the map of flash messages"
-
-  attr :current_scope, :map,
-    default: nil,
-    doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
-
+  attr :flash, :map, required: true
+  attr :active, :atom, default: nil
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
+    <nav class="sticky top-0 z-10 bg-base-300 border-b border-base-content/10">
+      <div class="flex text-sm">
+        <.tab href={~p"/"} label="Now" on={@active == :now} />
+        <.tab href={~p"/plan"} label="Plan" on={@active == :plan} />
+        <.tab href={~p"/stable"} label="Stable" on={@active == :stable} />
       </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </header>
+    </nav>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
+    <main class="px-3 py-3 text-sm">
+      <div class="mx-auto max-w-xl space-y-4">
         {render_slot(@inner_block)}
       </div>
     </main>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  attr :href, :string, required: true
+  attr :label, :string, required: true
+  attr :on, :boolean, default: false
+
+  defp tab(assigns) do
+    ~H"""
+    <.link
+      navigate={@href}
+      class={[
+        "flex-1 text-center py-2 border-b-2",
+        @on && "border-primary font-semibold",
+        !@on && "border-transparent opacity-70 hover:opacity-100"
+      ]}
+    >
+      {@label}
+    </.link>
     """
   end
 

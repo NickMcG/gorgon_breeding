@@ -2,7 +2,8 @@ defmodule Mix.Tasks.Gorgon.Mating do
   @shortdoc "Record a mating result in matings.csv"
   @moduledoc """
       mix gorgon.mating SIRE DAM RESULT [--foal NAME] [--date YYYY-MM-DD]
-                        [--success X --male Y] [--notes TEXT] [--file PATH]
+                        [--success X --male Y] [--notes TEXT] [--at TIME]
+                        [--file PATH]
 
   Records a mating in `../docs/data/matings.csv` and re-imports the mating
   log. RESULT: `pending` (attempt in progress), `pregnant`, `none` (failed),
@@ -15,6 +16,10 @@ defmodule Mix.Tasks.Gorgon.Mating do
   If the pair's latest row is still open (`pending` or `pregnant`), the new
   result updates it in place (its date and notes are kept); otherwise a new
   row is added, dated today unless `--date`.
+
+  `--at` is when the mating started, local time (`14:05` for today, or
+  `2026-12-08 14:05`); the overlay's countdowns use it. A new `pending` row
+  without `--at` is stamped with the current time.
 
       mix gorgon.mating 226 221 pregnant
       mix gorgon.mating 197 199 foal --foal "Baby Horse 227"
@@ -37,6 +42,7 @@ defmodule Mix.Tasks.Gorgon.Mating do
           success: :float,
           male: :float,
           notes: :string,
+          at: :string,
           file: :string
         ]
       )
@@ -65,7 +71,8 @@ defmodule Mix.Tasks.Gorgon.Mating do
       date: opts[:date] && Date.from_iso8601!(opts[:date]),
       success_chance: opts[:success],
       male_chance: opts[:male],
-      notes: opts[:notes]
+      notes: opts[:notes],
+      started_at: opts[:at] && parse_at(opts[:at])
     }
 
     {how, row} = MatingLog.record(path, attrs)
@@ -82,6 +89,19 @@ defmodule Mix.Tasks.Gorgon.Mating do
     report = Matings.import_file(path, Report.new())
     for {level, msg} <- Report.messages(report), do: Mix.shell().info("[#{level}] #{msg}")
     if Report.messages(report, :error) != [], do: exit({:shutdown, 1})
+  end
+
+  defp parse_at(text) do
+    text =
+      if String.match?(text, ~r/^\d{1,2}:\d{2}$/),
+        do:
+          "#{NaiveDateTime.to_date(NaiveDateTime.local_now())} #{String.pad_leading(text, 5, "0")}",
+        else: text
+
+    case Matings.started_at(text) do
+      {:ok, t} -> t
+      _ -> Mix.raise("--at: use HH:MM or YYYY-MM-DD HH:MM, got #{inspect(text)}")
+    end
   end
 
   # Exact name, else the one active-or-not horse whose name ends with " NAME".

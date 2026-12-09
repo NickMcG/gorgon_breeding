@@ -37,4 +37,7 @@ config :gorgon,
   wild_archive_dir: "/nonexistent/archive",
   screenshots_dir: "/nonexistent/screenshots",
   horse_images_dir: "/nonexistent/horse_images",
+  fit_archive_dir: nil,
+  data_dir: "/nonexistent/data",
+  overlay_plan_cache: false,
   trash_screenshots: false

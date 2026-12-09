@@ -103,3 +103,9 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* Overlay pages */
+@layer components {
+  .section { @apply text-xs uppercase tracking-wide opacity-60 mb-1 mt-2; }
+  .card-row { @apply rounded-md bg-base-200 px-2 py-1.5 mb-1.5; }
+}

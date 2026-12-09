@@ -9,7 +9,7 @@ defmodule Gorgon.Learning do
   alias Gorgon.Engine
   alias Gorgon.Engine.{BreedRule, StatModel}
   alias Gorgon.Genetics.{Genome, Layout}
-  alias Gorgon.Learning.{BreedOrder, StatFit, TraitFinder}
+  alias Gorgon.Learning.{BreedOrder, FitArchive, StatFit, TraitFinder}
   alias Gorgon.Registry
   alias Gorgon.Registry.{ModelFit, Observation, TraitTrial}
   alias Gorgon.Repo
@@ -81,7 +81,7 @@ defmodule Gorgon.Learning do
         {:exists, same}
 
       nil ->
-        today = Date.utc_today()
+        today = NaiveDateTime.to_date(NaiveDateTime.local_now())
         base = "#{today} refit #{fit.horses} horses (#{fit.variant} weights)"
         version = unique_version(base, Enum.map(existing, & &1.version))
 
@@ -101,7 +101,14 @@ defmodule Gorgon.Learning do
               "(used for prediction ranges)."
         }
         |> Repo.insert()
+        |> archived()
     end
+  end
+
+  # Keep the fit archive in step with the database (see FitArchive).
+  defp archived(result) do
+    FitArchive.write()
+    result
   end
 
   defp unique_version(base, taken) do
@@ -174,7 +181,7 @@ defmodule Gorgon.Learning do
         {:exists, same}
 
       nil ->
-        today = Date.utc_today()
+        today = NaiveDateTime.to_date(NaiveDateTime.local_now())
         base = "#{today} breed orders from #{length(dataset)} labelled horses"
 
         %ModelFit{
@@ -191,6 +198,7 @@ defmodule Gorgon.Learning do
               "(unknown switch positions may be either state)."
         }
         |> Repo.insert()
+        |> archived()
     end
   end
 
@@ -285,6 +293,7 @@ defmodule Gorgon.Learning do
           from(f in ModelFit, where: f.id == ^fit.id) |> Repo.update_all(set: [active: true])
           Repo.get!(ModelFit, fit.id)
         end)
+        |> archived()
     end
   end
 

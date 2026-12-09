@@ -1,0 +1,210 @@
+defmodule GorgonWeb.NowLive do
+  @moduledoc "Home: matings in progress, who is busy, slots, and the next suggested mating."
+  use GorgonWeb, :live_view
+
+  import GorgonWeb.Fmt
+
+  alias Gorgon.Engine.Timers
+  alias Gorgon.Overlay
+  alias Gorgon.Overlay.PlanCache
+
+  @tick 30_000
+
+  @impl true
+  def mount(_params, _session, socket) do
+    if connected?(socket) do
+      Overlay.subscribe()
+      PlanCache.subscribe()
+      :timer.send_interval(@tick, :tick)
+    end
+
+    {:ok, socket |> assign(page_title: "Now", plan: PlanCache.get(), born: nil) |> load()}
+  end
+
+  defp load(socket), do: assign(socket, status: Overlay.status())
+
+  @impl true
+  def handle_info(:tick, socket), do: {:noreply, load(socket)}
+  def handle_info({:changed, _}, socket), do: {:noreply, load(socket)}
+  def handle_info({:plan, plan}, socket), do: {:noreply, assign(socket, plan: plan)}
+
+  @impl true
+  def handle_event("start", %{"sire" => sire, "dam" => dam}, socket) do
+    {:noreply,
+     socket
+     |> result(Overlay.start_mating(sire, dam), "Mating started: #{short(sire)} × #{short(dam)}")
+     |> load()}
+  end
+
+  def handle_event("result", %{"sire" => sire, "dam" => dam, "result" => r}, socket) do
+    {:noreply,
+     socket
+     |> result(Overlay.mating_result(sire, dam, r), "#{short(sire)} × #{short(dam)}: #{r}")
+     |> load()}
+  end
+
+  def handle_event("born_form", %{"sire" => sire, "dam" => dam}, socket),
+    do: {:noreply, assign(socket, born: {sire, dam})}
+
+  def handle_event("born", %{"sire" => sire, "dam" => dam, "foal" => foal}, socket) do
+    {:noreply,
+     socket
+     |> assign(born: nil)
+     |> result(
+       Overlay.mating_result(sire, dam, "foal", String.trim(foal)),
+       "Foal recorded for #{short(sire)} × #{short(dam)}"
+     )
+     |> load()}
+  end
+
+  def handle_event("cancel_born", _, socket), do: {:noreply, assign(socket, born: nil)}
+
+  defp result(socket, {:ok, _, _}, msg), do: put_flash(socket, :info, msg)
+
+  defp result(socket, {:error, e}, _),
+    do: put_flash(socket, :error, "Not recorded: #{inspect(e)}")
+
+  # The plan's suggested round, minus pairs already started.
+  defp suggestions(nil, _status), do: []
+  defp suggestions(%{result: nil}, _status), do: []
+
+  defp suggestions(%{result: r}, status) do
+    busy = MapSet.new(status.open, & &1.dam)
+    Enum.reject(r.round, &MapSet.member?(busy, &1.dam))
+  end
+
+  @impl true
+  def render(assigns) do
+    assigns = assign(assigns, suggested: suggestions(assigns.plan, assigns.status))
+
+    ~H"""
+    <Layouts.app flash={@flash} active={:now}>
+      <div class="flex justify-between items-baseline">
+        <span class="font-semibold">{plural(@status.slots, "free slot")}</span>
+        <span class="opacity-60">{@status.horses} horses, {@status.busy} mares busy · {clock(
+          @status.now
+        )}</span>
+      </div>
+
+      <section>
+        <h2 class="section">In progress</h2>
+        <p :if={@status.open == []} class="opacity-60">Nothing in progress.</p>
+        <div :for={m <- @status.open} class="card-row">
+          <div class="flex justify-between">
+            <span><.horse name={m.sire} /> × <.horse name={m.dam} /></span>
+            <span class={["badge badge-sm", stage_class(m.stage)]}>{stage_text(m)}</span>
+          </div>
+          <div class="flex justify-between items-center mt-1">
+            <span class="opacity-60 text-xs">{stage_detail(m, @status.now)}</span>
+            <div :if={m.result == "pending"} class="flex gap-1">
+              <button
+                class="btn btn-xs btn-success"
+                phx-click="result"
+                phx-value-sire={m.sire}
+                phx-value-dam={m.dam}
+                phx-value-result="pregnant"
+              >Pregnant</button>
+              <button
+                class="btn btn-xs btn-error"
+                phx-click="result"
+                phx-value-sire={m.sire}
+                phx-value-dam={m.dam}
+                phx-value-result="none"
+              >Failed</button>
+            </div>
+            <div :if={m.result == "pregnant"} class="flex gap-1">
+              <button
+                class="btn btn-xs"
+                phx-click="born_form"
+                phx-value-sire={m.sire}
+                phx-value-dam={m.dam}
+              >Born</button>
+            </div>
+          </div>
+          <form :if={@born == {m.sire, m.dam}} phx-submit="born" class="flex gap-1 mt-2">
+            <input type="hidden" name="sire" value={m.sire} />
+            <input type="hidden" name="dam" value={m.dam} />
+            <input
+              name="foal"
+              placeholder="Foal name, e.g. Baby Horse 229 (optional)"
+              class="input input-xs flex-1"
+            />
+            <button class="btn btn-xs btn-primary">Save</button>
+            <button type="button" class="btn btn-xs" phx-click="cancel_born">Cancel</button>
+          </form>
+        </div>
+      </section>
+
+      <section :if={@status.ready != %{}}>
+        <h2 class="section">Busy or recovering</h2>
+        <div
+          :for={{name, at} <- Enum.sort_by(@status.ready, fn {_, at} -> at end, NaiveDateTime)}
+          class="flex justify-between"
+        >
+          <.horse name={name} />
+          <span>ready in {Timers.left(at, @status.now)} <span class="opacity-60">({clock(at)})</span></span>
+        </div>
+      </section>
+
+      <section>
+        <h2 class="section">Next suggested</h2>
+        <p :if={@plan == nil} class="opacity-60">Plan not running (start with mix phx.server).</p>
+        <p :if={@plan && @plan.result == nil} class="opacity-60">Computing the plan (about 90 s)…</p>
+        <p :if={@plan && @plan.result && @suggested == []} class="opacity-60">
+          No suggestion: no free slot or no free mare.
+        </p>
+        <div :for={p <- Enum.take(@suggested, 3)} class="card-row">
+          <div class="flex justify-between">
+            <span><.horse name={p.sire} /> × <.horse name={p.dam} /></span>
+            <span>gain {num(p.gain)} · next foal {num(p.value)}</span>
+          </div>
+          <div class="flex justify-between items-center mt-1">
+            <span class="opacity-60 text-xs">
+              success {chance(p.mating && p.mating.success)} · male {chance(p.mating && p.mating.male)}
+              <span :if={@status.ready[p.sire]}>· {short(p.sire)} ready in {Timers.left(
+                @status.ready[p.sire],
+                @status.now
+              )}</span>
+            </span>
+            <button
+              class="btn btn-xs btn-primary"
+              phx-click="start"
+              phx-value-sire={p.sire}
+              phx-value-dam={p.dam}
+            >Start mating</button>
+          </div>
+        </div>
+        <p :if={@plan && @plan.computed_at} class="opacity-50 text-xs mt-1">
+          Plan from {clock(@plan.computed_at)}<span :if={@plan.running}> · recomputing…</span>
+        </p>
+      </section>
+    </Layouts.app>
+    """
+  end
+
+  defp plural(1, word), do: "1 #{word}"
+  defp plural(n, word), do: "#{n} #{word}s"
+
+  defp stage_text(%{stage: :mating}), do: "mating"
+  defp stage_text(%{stage: :awaiting_result}), do: "result?"
+  defp stage_text(%{stage: :pregnant}), do: "pregnant"
+  defp stage_text(%{stage: :due}), do: "due"
+
+  defp stage_class(:awaiting_result), do: "badge-warning"
+  defp stage_class(:due), do: "badge-warning"
+  defp stage_class(:pregnant), do: "badge-success"
+  defp stage_class(_), do: "badge-info"
+
+  defp stage_detail(%{until: nil, mated_on: d}, _now), do: "since #{d} (no start time recorded)"
+
+  defp stage_detail(%{stage: :mating, until: u}, now),
+    do: "ends in #{Timers.left(u, now)} (#{clock(u)})"
+
+  defp stage_detail(%{stage: :awaiting_result, until: u}, _now),
+    do: "ended #{clock(u)}: record the result"
+
+  defp stage_detail(%{stage: :pregnant, until: u}, now),
+    do: "due in #{Timers.left(u, now)} (#{clock(u)})"
+
+  defp stage_detail(%{stage: :due, until: u}, _now), do: "due since #{clock(u)}"
+end

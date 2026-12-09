@@ -1,6 +1,7 @@
 defmodule Gorgon.Importer do
   @moduledoc """
-  Full import, in dependency order: gene table and breeds, seed model fits,
+  Full import, in dependency order: gene table and breeds, seed and archived
+  model fits (`Gorgon.Learning.FitArchive`),
   exports, tracking CSVs, horse stats, the mating log, the parentage check (which records
   suspected mutations), then saved predictions are compared with any newly
   arrived foals. Safe to re-run: snapshots are
@@ -14,6 +15,8 @@ defmodule Gorgon.Importer do
     * `:matings` - `matings.csv` (mating attempts and shown chances)
     * `:archive_dir` - move `Genes_WildHorse.txt` here after import
   """
+
+  alias Gorgon.Learning.FitArchive
 
   alias Gorgon.Importer.{
     Exports,
@@ -32,12 +35,14 @@ defmodule Gorgon.Importer do
     Report.new()
     |> then(fn r -> Enum.reduce(profiles, r, &Genes.load/2) end)
     |> then(fn r -> Enum.reduce(profiles, r, &ModelFits.load/2) end)
+    |> then(&FitArchive.load(FitArchive.dir(), &1))
     |> step(opts[:exports], &Exports.import_dir(&1, [archive_dir: opts[:archive_dir]], &2))
     |> step(opts[:tracking], &Tracking.import_dir(&1, Gorgon.Species.Horse, &2))
     |> step(opts[:stats], &Stats.import_file/2)
     |> step(opts[:matings], &Matings.import_file/2)
     |> ParentageCheck.run()
     |> Gorgon.Engine.validate_predictions()
+    |> tap(fn _ -> FitArchive.write() end)
   end
 
   defp step(report, nil, _fun), do: report

@@ -1,0 +1,124 @@
+{
+  "error": 3.92,
+  "version": "2026-12-09 refit 22 horses (per_stat_single weights)",
+  "values": 154,
+  "params": {
+    "bases": {
+      "Blanketed": {
+        "enthusiasm": 51.2,
+        "friendliness": 47.13,
+        "intelligence": 14.56,
+        "ruggedness": 5.96,
+        "temperament": 13.14,
+        "toughness": 25.15,
+        "virility": 28.14
+      },
+      "Calico": {
+        "enthusiasm": 27.73,
+        "friendliness": 11.87,
+        "intelligence": 13.12,
+        "ruggedness": 19.08,
+        "temperament": 3.01,
+        "toughness": 28.05,
+        "virility": 15.0
+      },
+      "Ilmarian": {
+        "enthusiasm": 57.54,
+        "friendliness": 10.99,
+        "intelligence": 13.88,
+        "ruggedness": 20.68,
+        "temperament": 22.72,
+        "toughness": 48.4,
+        "virility": 19.5
+      },
+      "Plateau Pony": {
+        "enthusiasm": 21.69,
+        "friendliness": 44.3,
+        "intelligence": 16.56,
+        "ruggedness": 49.87,
+        "temperament": -33.99,
+        "toughness": 12.59,
+        "virility": 10.93
+      },
+      "Standardbred": {
+        "enthusiasm": 46.85,
+        "friendliness": 43.49,
+        "intelligence": 11.53,
+        "ruggedness": 18.96,
+        "temperament": 23.2,
+        "toughness": 27.21,
+        "virility": 18.87
+      },
+      "Statehelm": {
+        "enthusiasm": 24.63,
+        "friendliness": 28.09,
+        "intelligence": 14.41,
+        "ruggedness": 33.86,
+        "temperament": 24.57,
+        "toughness": 43.84,
+        "virility": 22.29
+      }
+    },
+    "bounded_bases": [
+      {
+        "breed": "Calico",
+        "limit": "at_most",
+        "stat": "intelligence"
+      },
+      {
+        "breed": "Ilmarian",
+        "limit": "at_least",
+        "stat": "enthusiasm"
+      },
+      {
+        "breed": "Plateau Pony",
+        "limit": "at_most",
+        "stat": "temperament"
+      }
+    ],
+    "caps": {
+      "Plateau Pony": {
+        "temperament": 30
+      }
+    },
+    "ceiling": 100,
+    "floor": 0,
+    "weights": {
+      "by_stat": {
+        "enthusiasm": {
+          "negative": 3.266,
+          "positive": 3.266
+        },
+        "friendliness": {
+          "negative": 4.627,
+          "positive": 4.627
+        },
+        "intelligence": {
+          "negative": 3.28,
+          "positive": 3.28
+        },
+        "ruggedness": {
+          "negative": 3.96,
+          "positive": 3.96
+        },
+        "temperament": {
+          "negative": 4.856,
+          "positive": 4.856
+        },
+        "toughness": {
+          "negative": 3.95,
+          "positive": 3.95
+        },
+        "virility": {
+          "negative": 5.072,
+          "positive": 5.072
+        }
+      }
+    }
+  },
+  "kind": "stats",
+  "species": "Horse",
+  "fitted_on": "2026-12-09",
+  "sample_size": 22,
+  "notes": "Least squares, floor/cap readings as bounds. In-sample error 2.81; leave-one-horse-out error 3.92 over 122 values (used for prediction ranges)."
+}

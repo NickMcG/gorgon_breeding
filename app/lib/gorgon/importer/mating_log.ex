@@ -11,59 +11,69 @@ defmodule Gorgon.Importer.MatingLog do
   else LF) is taken from the header line and used for every line.
   """
 
-  alias Gorgon.Importer.CSV
+  alias Gorgon.Importer.CsvFile
 
-  @header ~w(date sire dam result success_chance male_chance foal notes)
+  @header ~w(date sire dam result success_chance male_chance foal notes started_at)
+  # Before 2026-12-08 the file had no started_at column; it is added (blank
+  # on every older row) the first time the file is written.
+  @old_header ~w(date sire dam result success_chance male_chance foal notes)
   @follows %{"pending" => ~w(pregnant none foal), "pregnant" => ~w(foal none)}
 
   @doc """
   `attrs`: `sire`, `dam`, `result` (full names), and optionally `date`
-  (`Date`, default today on this Mac's local clock), `foal`, `success_chance`, `male_chance`, `notes`.
+  (`Date`, default today on this Mac's local clock), `foal`,
+  `success_chance`, `male_chance`, `notes`, `started_at`
+  (`NaiveDateTime`, local; a new `pending` row defaults to now).
   Returns `{:updated | :appended, row_map}`.
   """
   def record(path, attrs) do
-    raw = path |> File.read!() |> String.split("\n")
-    eol = if String.ends_with?(hd(raw), "\r"), do: "\r\n", else: "\n"
-    lines = Enum.map(raw, &String.trim_trailing(&1, "\r"))
-    {header_line, rest} = {hd(lines), tl(lines)}
-    header = parse(header_line)
-    if header != @header, do: raise("unexpected matings.csv header: #{header_line}")
-
-    rows =
-      Enum.map(rest, fn l -> if l == "", do: nil, else: Map.new(Enum.zip(header, parse(l))) end)
+    file = upgrade(CsvFile.read(path))
+    rows = CsvFile.rows(file)
 
     open =
       rows
-      |> Enum.with_index()
       |> Enum.filter(fn {r, _} -> r && r["sire"] == attrs.sire && r["dam"] == attrs.dam end)
       |> List.last()
 
     case open do
       {r, idx} ->
-        if attrs.result in Map.get(@follows, r["result"], []),
-          do: update(path, eol, header_line, rest, idx, r, attrs),
-          else: append(path, eol, lines, attrs)
+        if attrs.result in Map.get(@follows, r["result"], []) do
+          row = updated(r, attrs)
+          file |> CsvFile.replace(idx, row) |> CsvFile.write()
+          {:updated, row}
+        else
+          append(file, attrs)
+        end
 
       nil ->
-        append(path, eol, lines, attrs)
+        append(file, attrs)
     end
   end
 
-  defp update(path, eol, header_line, rest, idx, r, attrs) do
-    row =
-      r
-      |> Map.put("result", attrs.result)
-      |> put_if("foal", attrs[:foal])
-      |> put_if("success_chance", num(attrs[:success_chance]))
-      |> put_if("male_chance", num(attrs[:male_chance]))
-      |> Map.update!("notes", &join_notes(&1, attrs[:notes]))
+  defp upgrade(%CsvFile{header: @header} = f), do: f
 
-    rest = List.replace_at(rest, idx, encode(row))
-    File.write!(path, Enum.join([header_line | rest], eol))
-    {:updated, row}
+  defp upgrade(%CsvFile{header: @old_header} = f) do
+    %{
+      f
+      | header: @header,
+        header_line: f.header_line <> ",started_at",
+        lines: Enum.map(f.lines, &if(&1 == "", do: &1, else: &1 <> ","))
+    }
   end
 
-  defp append(path, eol, lines, attrs) do
+  defp upgrade(f), do: raise("unexpected matings.csv header: #{f.header_line}")
+
+  defp updated(r, attrs) do
+    r
+    |> Map.put("result", attrs.result)
+    |> put_if("foal", attrs[:foal])
+    |> put_if("success_chance", num(attrs[:success_chance]))
+    |> put_if("male_chance", num(attrs[:male_chance]))
+    |> put_if("started_at", time(attrs[:started_at]))
+    |> Map.update!("notes", &join_notes(&1, attrs[:notes]))
+  end
+
+  defp append(file, attrs) do
     row = %{
       "date" => Date.to_iso8601(attrs[:date] || NaiveDateTime.to_date(NaiveDateTime.local_now())),
       "sire" => attrs.sire,
@@ -72,16 +82,18 @@ defmodule Gorgon.Importer.MatingLog do
       "success_chance" => num(attrs[:success_chance]) || "",
       "male_chance" => num(attrs[:male_chance]) || "",
       "foal" => attrs[:foal] || "",
-      "notes" => attrs[:notes] || ""
+      "notes" => attrs[:notes] || "",
+      "started_at" => time(attrs[:started_at] || if(attrs.result == "pending", do: now())) || ""
     }
 
-    # Keep a trailing newline if the file had one.
-    {body, tail} =
-      if List.last(lines) == "", do: {Enum.drop(lines, -1), [""]}, else: {lines, []}
-
-    File.write!(path, Enum.join(body ++ [encode(row)] ++ tail, eol))
+    file |> CsvFile.append(row) |> CsvFile.write()
     {:appended, row}
   end
+
+  defp now, do: NaiveDateTime.local_now()
+
+  defp time(nil), do: nil
+  defp time(%NaiveDateTime{} = t), do: Calendar.strftime(t, "%Y-%m-%d %H:%M")
 
   defp put_if(map, _k, nil), do: map
   defp put_if(map, k, v), do: Map.put(map, k, v)
@@ -93,17 +105,4 @@ defmodule Gorgon.Importer.MatingLog do
   defp num(nil), do: nil
   defp num(x) when is_float(x), do: :erlang.float_to_binary(x, decimals: 2)
   defp num(x), do: to_string(x)
-
-  defp parse(line), do: line |> CSV.parse_string(skip_headers: false) |> hd()
-
-  defp encode(row),
-    do: @header |> Enum.map(&Map.get(row, &1, "")) |> Enum.map_join(",", &quote_field/1)
-
-  defp quote_field(v) do
-    v = to_string(v)
-
-    if String.contains?(v, [",", "\"", "\n"]),
-      do: "\"" <> String.replace(v, "\"", "\"\"") <> "\"",
-      else: v
-  end
 end

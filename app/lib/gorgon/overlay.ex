@@ -1,0 +1,157 @@
+defmodule Gorgon.Overlay do
+  @moduledoc """
+  What the overlay pages read and do. Every change goes through the tracking
+  CSVs in config `:data_dir` (the source of truth): the row is written, the
+  file is re-imported, and a `{:changed, what}` message goes out on PubSub
+  so every open page refreshes.
+  """
+
+  import Ecto.Query
+
+  alias Gorgon.Engine
+  alias Gorgon.Engine.{Target, Timers}
+  alias Gorgon.Importer.{MatingLog, Matings, Report, Stats, StatsLog}
+  alias Gorgon.Registry
+  alias Gorgon.Registry.Mating
+  alias Gorgon.Repo
+
+  @topic "gorgon:changed"
+
+  def subscribe, do: Phoenix.PubSub.subscribe(Gorgon.PubSub, @topic)
+  def broadcast(what), do: Phoenix.PubSub.broadcast(Gorgon.PubSub, @topic, {:changed, what})
+
+  def data_dir, do: Application.get_env(:gorgon, :data_dir)
+  def matings_path, do: Path.join(data_dir(), "matings.csv")
+  def stats_path, do: Path.join(data_dir(), "horse_stats.csv")
+
+  @doc "Local time, as the game clock Nick reads."
+  def now, do: NaiveDateTime.local_now() |> NaiveDateTime.truncate(:second)
+
+  @doc """
+  Matings in progress with their stage and countdown, horses still busy or
+  recovering, and stable slots.
+  """
+  def status(now \\ now()) do
+    rows =
+      Repo.all(from m in Mating, preload: [:sire, :dam])
+      |> Enum.map(fn m ->
+        %{
+          sire: m.sire && m.sire.name,
+          dam: m.dam && m.dam.name,
+          result: m.result,
+          started_at: m.started_at,
+          mated_on: m.mated_on
+        }
+      end)
+
+    t = Timers.status(rows, now)
+    active = length(Registry.list_horses(status: "active"))
+    busy = Enum.count(t.open, &(&1.dam != nil))
+
+    %{
+      now: now,
+      open: t.open,
+      ready: t.ready,
+      horses: active,
+      busy: busy,
+      slots: Engine.free_slots(List.duplicate(nil, busy))
+    }
+  end
+
+  @doc "Records the start of a mating now (or at `at`)."
+  def start_mating(sire, dam, at \\ now()),
+    do: write_mating(%{sire: sire, dam: dam, result: "pending", started_at: at})
+
+  @doc "Records a result: `pregnant`, `none` or `foal` (with an optional foal name)."
+  def mating_result(sire, dam, result, foal \\ nil) when result in ~w(pregnant none foal) do
+    foal = if foal in [nil, ""], do: nil, else: foal
+    write_mating(%{sire: sire, dam: dam, result: result, foal: foal})
+  end
+
+  defp write_mating(attrs) do
+    {how, row} = MatingLog.record(matings_path(), attrs)
+    report = Matings.import_file(matings_path(), Report.new())
+
+    case Report.messages(report, :error) do
+      [] ->
+        broadcast(:matings)
+        {:ok, how, row}
+
+      errors ->
+        {:error, errors}
+    end
+  end
+
+  @doc "Marks a horse released today. The record stays (pedigree, fitting)."
+  def release(name, date \\ NaiveDateTime.to_date(now())) do
+    with {:ok, row} <- StatsLog.release(stats_path(), name, date) do
+      Stats.import_file(stats_path(), Report.new())
+      broadcast(:stats)
+      {:ok, row}
+    end
+  end
+
+  @doc """
+  One horse: record, observation, genome progress, model prediction from its
+  genome (for its shown breed), parents and foals.
+  """
+  def horse(name) do
+    with %{} = h <- Registry.get_horse_by_name(name) do
+      h = Repo.preload(h, [:sire, :dam])
+      obs = Registry.get_observation(h.id)
+      states = Registry.current_states(h.id)
+
+      foals =
+        Repo.all(
+          from x in Gorgon.Registry.Horse,
+            where: x.sire_id == ^h.id or x.dam_id == ^h.id,
+            order_by: x.name
+        )
+
+      {target, prediction, score} =
+        case Engine.target() do
+          {:ok, t} ->
+            breed = obs && obs.breed_shown
+            params = Engine.params(t.model)
+
+            pred =
+              states && breed &&
+                Gorgon.Engine.StatModel.predict(Gorgon.Species.Horse, params, states, breed)
+
+            score =
+              obs && breed == t.target.breed &&
+                Target.score(Engine.observed_stats(Gorgon.Species.Horse, obs))
+
+            {t.target, pred, score}
+
+          _ ->
+            {nil, nil, nil}
+        end
+
+      %{
+        horse: h,
+        observation: obs,
+        states: states,
+        foals: foals,
+        prediction: prediction,
+        score: score || nil,
+        progress: target && states && Target.progress(Gorgon.Species.Horse, target, states),
+        images: images(name)
+      }
+    end
+  end
+
+  # Saved crops for a horse (paths relative to the images folder), newest first.
+  defp images(name) do
+    dir = Application.get_env(:gorgon, :horse_images_dir)
+    slug = name |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "_")
+
+    if dir && File.dir?(dir) do
+      Path.wildcard(Path.join([dir, "*", slug <> "_*.jpg"]))
+      |> Enum.map(&Path.relative_to(&1, dir))
+      |> Enum.sort(:desc)
+    else
+      []
+    end
+  end
+end

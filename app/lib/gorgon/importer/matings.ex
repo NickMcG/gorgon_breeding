@@ -1,7 +1,7 @@
 defmodule Gorgon.Importer.Matings do
   @moduledoc """
   Imports `matings.csv` (date, sire, dam, result, success_chance, male_chance,
-  foal, notes). The CSV is the source of truth: rows from it are replaced on
+  foal, notes, and optionally started_at: local `YYYY-MM-DD HH:MM`). The CSV is the source of truth: rows from it are replaced on
   every import.
 
   Recorded chances are checked against `Gorgon.Engine.Mating` using the
@@ -45,7 +45,8 @@ defmodule Gorgon.Importer.Matings do
          {:ok, foal} <- horse(rec["foal"]),
          true <- rec["result"] in Mating.results() || {:error, {:result, rec["result"]}},
          {:ok, success} <- number(rec["success_chance"]),
-         {:ok, male} <- number(rec["male_chance"]) do
+         {:ok, male} <- number(rec["male_chance"]),
+         {:ok, started} <- started_at(rec["started_at"]) do
       Repo.insert!(%Mating{
         sire_id: sire && sire.id,
         dam_id: dam && dam.id,
@@ -55,6 +56,7 @@ defmodule Gorgon.Importer.Matings do
         success_chance: success,
         male_chance: male,
         notes: blank_to_nil(rec["notes"]),
+        started_at: started,
         source: "csv"
       })
 
@@ -66,6 +68,7 @@ defmodule Gorgon.Importer.Matings do
       {:error, {:unknown_horse, name}} -> Report.error(report, "#{label}: unknown horse #{name}")
       {:error, {:result, r}} -> Report.error(report, "#{label}: unknown result #{inspect(r)}")
       {:error, {:number, v}} -> Report.error(report, "#{label}: not a number: #{inspect(v)}")
+      {:error, {:started_at, v}} -> Report.error(report, "#{label}: bad started_at #{inspect(v)}")
       {:error, _} -> Report.error(report, "#{label}: bad date #{inspect(rec["date"])}")
     end
   end
@@ -136,6 +139,19 @@ defmodule Gorgon.Importer.Matings do
     case Float.parse(v) do
       {x, ""} -> {:ok, x}
       _ -> {:error, {:number, v}}
+    end
+  end
+
+  @doc "Parses a `started_at` value: local `YYYY-MM-DD HH:MM` (seconds optional)."
+  def started_at(v) when v in [nil, ""], do: {:ok, nil}
+
+  def started_at(v) do
+    text = String.trim(v)
+    text = if String.length(text) == 16, do: text <> ":00", else: text
+
+    case NaiveDateTime.from_iso8601(String.replace(text, " ", "T")) do
+      {:ok, dt} -> {:ok, dt}
+      _ -> {:error, {:started_at, v}}
     end
   end
 

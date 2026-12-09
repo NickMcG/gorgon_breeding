@@ -1,0 +1,82 @@
+{
+  "error": 4.66,
+  "version": "2026-12-04 refit 19 horses (split weights)",
+  "values": 133,
+  "params": {
+    "bases": {
+      "Blanketed": {
+        "enthusiasm": 37.76,
+        "friendliness": 34.32,
+        "intelligence": 3.99,
+        "ruggedness": -3.82,
+        "temperament": 3.47,
+        "toughness": 16.3,
+        "virility": 13.99
+      },
+      "Calico": {
+        "enthusiasm": 17.74,
+        "friendliness": 6.86,
+        "intelligence": 3.42,
+        "ruggedness": 10.66,
+        "temperament": 0.15,
+        "toughness": 18.74,
+        "virility": 4.82
+      },
+      "Plateau Pony": {
+        "enthusiasm": 2.81,
+        "friendliness": 38.7,
+        "intelligence": 2.13,
+        "ruggedness": 36.92,
+        "temperament": -35.57,
+        "toughness": 0.63,
+        "virility": 8.39
+      },
+      "Standardbred": {
+        "enthusiasm": 35.08,
+        "friendliness": 37.63,
+        "intelligence": -0.8,
+        "ruggedness": 8.72,
+        "temperament": 18.35,
+        "toughness": 16.58,
+        "virility": 13.7
+      },
+      "Statehelm": {
+        "enthusiasm": 12.14,
+        "friendliness": 20.53,
+        "intelligence": 7.53,
+        "ruggedness": 24.82,
+        "temperament": 15.04,
+        "toughness": 32.43,
+        "virility": 11.43
+      }
+    },
+    "bounded_bases": [
+      {
+        "breed": "Calico",
+        "limit": "at_most",
+        "stat": "intelligence"
+      },
+      {
+        "breed": "Plateau Pony",
+        "limit": "at_most",
+        "stat": "temperament"
+      }
+    ],
+    "caps": {
+      "Plateau Pony": {
+        "temperament": 30
+      }
+    },
+    "ceiling": 100,
+    "floor": 0,
+    "weights": {
+      "negative": 3.083,
+      "positive": 4.355
+    }
+  },
+  "kind": "stats",
+  "species": "Horse",
+  "fitted_on": "2026-12-04",
+  "sample_size": 19,
+  "notes": "Least squares, floor/cap readings as bounds. In-sample error 3.52; leave-one-horse-out error 4.66 over 108 values (used for prediction ranges)."
+}

@@ -248,3 +248,10 @@
 **Reasoning:** Nick's answers to the Phase 6 design questions. Fits were the one piece of state that existed only in the SQLite database (outside Dropbox and git), so losing it would lose the active fit and the activation history.
 
 ---
+## 2026-12-08 — Overlay 6a: pages write CSVs; plan runs in the background
+
+**Decision:** Overlay buttons write matings.csv / horse_stats.csv through line-preserving writers (shared `CsvFile`), re-import, and broadcast a change on PubSub. The look-ahead (400 foals) runs in a background `PlanCache` at start and 2 s after any change; pages show the last finished result. Timers come from a new `started_at` column; rows without it get no countdown.
+
+**Reasoning:** Keeps the CSVs the source of truth (Nick's choice) with one write path for CLI and UI. The look-ahead takes ~1–1.5 min, too slow to run on page load. Times are local because Nick reads the game clock; older rows have only a date, so guessing a time would show wrong countdowns.
+
+---

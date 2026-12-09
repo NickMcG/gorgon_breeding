@@ -18,6 +18,8 @@ defmodule Gorgon.Registry.Mating do
     field :success_chance, :float
     field :male_chance, :float
     field :notes, :string
+    # Local time the mating started (matings.csv `started_at`); nil on older rows.
+    field :started_at, :naive_datetime
     field :source, :string, default: "csv"
     timestamps(type: :utc_datetime)
   end

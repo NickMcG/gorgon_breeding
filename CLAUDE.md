@@ -278,6 +278,16 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    `mix gorgon.mating SIRE DAM RESULT [--foal NAME] [--success X --male Y]`: records a
    result in matings.csv (short names like 197 or 02B1 work; an open pending/pregnant
    row for the pair is updated in place; keeps the file's CRLF line endings).
-6. Real overlay + watcher + packaging.
+6. Overlay UI (branch phase6/overlay; design and Nick's answers in docs/phase6_design.md).
+   6a (2026-12-08): `cd app && mix phx.server`, open http://localhost:4000. Pages: Now
+   (matings in progress with countdowns and Pregnant/Failed/Born buttons, horses busy
+   or recovering, free slots, next suggested mating with Start), Plan (background
+   look-ahead, 400 foals, refreshed 2 s after any change; ~1 min), Stable (verdicts,
+   Release with warnings), Horse (stats beside the model, looks, images). Buttons write
+   matings.csv / horse_stats.csv (config `data_dir`) and re-import. matings.csv has a
+   `started_at` column (local time; `mix gorgon.mating --at`; blank on older rows, which
+   get no countdown). Fits are archived in docs/data/model_fits (JSON + active.json),
+   written on save/activate/import and loaded on import. Next: 6b watcher + inbox,
+   6c Tauri shell + strip, 6d packaging, 6e gene hunting.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

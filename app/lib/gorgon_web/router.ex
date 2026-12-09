@@ -17,7 +17,11 @@ defmodule GorgonWeb.Router do
   scope "/", GorgonWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", NowLive
+    live "/plan", PlanLive
+    live "/stable", StableLive
+    live "/horses/:name", HorseLive
+    get "/horse-images/*path", HorseImageController, :show
   end
 
   # Other scopes may use custom stacks.

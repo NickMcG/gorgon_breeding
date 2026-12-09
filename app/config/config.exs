@@ -29,6 +29,13 @@ config :gorgon,
   mating_minutes: 204,
   gestation_minutes: 3 * 24 * 60,
   recovery_minutes: 158,
+  # Every model fit is also kept here as JSON (in git), so the database can
+  # be rebuilt from files (Gorgon.Learning.FitArchive).
+  fit_archive_dir: Path.expand("../../docs/data/model_fits", __DIR__),
+  # Tracking CSVs (source of truth) the overlay writes: matings.csv, horse_stats.csv.
+  data_dir: Path.expand("../../docs/data", __DIR__),
+  # Simulated foals per pair for the overlay's background look-ahead (~90 s at 400).
+  overlay_foals: 400,
   # Headgear hypotheses (unverified, see CLAUDE.md): positions whose
   # recessive allele may give horns; `mix gorgon.stable` lists carriers.
   headgear_candidates: ["08B2", "12H4", "12I1", "12I2", "12J3"],

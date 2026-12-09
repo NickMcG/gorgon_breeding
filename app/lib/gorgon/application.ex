@@ -7,18 +7,18 @@ defmodule Gorgon.Application do
 
   @impl true
   def start(_type, _args) do
-    children = [
-      GorgonWeb.Telemetry,
-      Gorgon.Repo,
-      {Ecto.Migrator,
-       repos: Application.fetch_env!(:gorgon, :ecto_repos), skip: skip_migrations?()},
-      {DNSCluster, query: Application.get_env(:gorgon, :dns_cluster_query) || :ignore},
-      {Phoenix.PubSub, name: Gorgon.PubSub},
-      # Start a worker by calling: Gorgon.Worker.start_link(arg)
-      # {Gorgon.Worker, arg},
-      # Start to serve requests, typically the last entry
-      GorgonWeb.Endpoint
-    ]
+    children =
+      [
+        GorgonWeb.Telemetry,
+        Gorgon.Repo,
+        {Ecto.Migrator,
+         repos: Application.fetch_env!(:gorgon, :ecto_repos), skip: skip_migrations?()},
+        {DNSCluster, query: Application.get_env(:gorgon, :dns_cluster_query) || :ignore},
+        {Phoenix.PubSub, name: Gorgon.PubSub}
+      ]
+      # The plan cache runs only with the web server (not for mix tasks or tests).
+      |> Kernel.++(if(plan_cache?(), do: [Gorgon.Overlay.PlanCache], else: []))
+      |> Kernel.++([GorgonWeb.Endpoint])
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
@@ -32,6 +32,11 @@ defmodule Gorgon.Application do
   def config_change(changed, _new, removed) do
     GorgonWeb.Endpoint.config_change(changed, removed)
     :ok
+  end
+
+  defp plan_cache? do
+    Application.get_env(:gorgon, :overlay_plan_cache, true) and
+      Phoenix.Endpoint.server?(:gorgon, GorgonWeb.Endpoint)
   end
 
   defp skip_migrations?() do
