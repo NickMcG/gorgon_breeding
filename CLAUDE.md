@@ -210,6 +210,10 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    St Female is ~17 low on her own. Gene table: no position trades a + in one stat
    for a + in another, so one genome maximises every stat at once; the model puts
    every Standardbred stat's ceiling above 100. Fit #3 activated 2026-12-04 (Nick).
+   Refit 2026-12-08 on 22 horses (adds 227, 228, 1267): fit #6 saved inactive, weights
+   within 0.1 of fit #3, bases within 2, out-of-sample 3.92 (fit #3: 4.13), every
+   per-stat bias within 0.5 (the Friendliness under-prediction is gone). Fit #3's error
+   on the 22 horses is 2.9. Breeds refit on 38 labelled horses: identical to #5.
    A breed comparison command (bases, gene counts, ceilings) is deferred to a later
    phase. `mix gorgon.import` now also reads docs/data/matings.csv (checks shown
    chances against the formulas); `mix gorgon.predict` shows mating chances.
