@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Core permissions for the overlay window, including the pages served by the local Phoenix server (so they can ask the shell to collapse or expand).",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "http://localhost:4000/*",
+      "http://127.0.0.1:4000/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "allow-collapse",
+    "allow-expand"
+  ]
+}

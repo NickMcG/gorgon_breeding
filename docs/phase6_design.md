@@ -179,3 +179,28 @@ Each step is usable on its own (in a browser before the shell exists).
 - Not done yet: extra views from the watcher are not detected as such (a
   rotated-camera shot is flagged `not_head_on` and so never trashed; Keep still
   records its looks). `mix gorgon.screenshots --view` remains for that.
+
+## 6c as built (2026-12-09)
+
+- `app/src-tauri` (copied from `spike/overlay/src-tauri`; the spike stays as
+  the Phase 0 record). Product "Gorgon Breeding", identifier
+  `local.gorgon.breeding`, bundle target `app` only.
+- Modes: expanded (as the spike: docked right, 400 pt, full height, title
+  bar, min width 320) and strip (72 x 240 pt, undecorated, not resizable,
+  vertically centred on the right edge of the work area, page `/strip`).
+  Collapsing remembers the page shown and expanding returns to it.
+- Ctrl+Option+B: expanded <-> strip (a hidden window comes back in its last
+  mode). Ctrl+Option+Shift+B: hide/show. The pages call the `collapse` and
+  `expand` commands through `window.__TAURI__` (`withGlobalTauri`); the
+  capability grants them to `http://localhost:4000/*` explicitly (build.rs
+  declares the app manifest).
+- `/strip` (StripLive): free slots, the soonest upcoming timer (mating end,
+  foal due, horse ready; `Overlay.next_timer/1`), a `!` badge for matings
+  needing a result, and the inbox count; refreshes every 30 s and on changes.
+- The frontendDist placeholder (used only by a release build until 6d) waits
+  for the server and then loads it.
+- Verified here: `cargo build` clean, the shell starts and loads `/` with a
+  live socket. Not verified: the hotkeys, the collapse/expand IPC, and the
+  strip's placement beside the game (needs Nick).
+- Open: where the strip sits (centred right edge may cover game UI) and its
+  size; easy to change after use.

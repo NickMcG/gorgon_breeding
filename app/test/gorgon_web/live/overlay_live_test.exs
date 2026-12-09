@@ -139,4 +139,16 @@ defmodule GorgonWeb.OverlayLiveTest do
     # The open 197 x 199 pregnancy produced her.
     assert File.read!(Path.join(dir, "matings.csv")) =~ "Baby Horse 199,foal,,,Baby Horse 229"
   end
+
+  test "Strip: free slots and a link back to Now; the collapse button is shell-only", %{
+    conn: conn
+  } do
+    {:ok, _, html} = live(conn, ~p"/strip")
+    assert html =~ ~s(data-shell="expand")
+    assert html =~ ~r/slots?</
+
+    {:ok, _, html} = live(conn, ~p"/")
+    assert html =~ ~s(data-shell="collapse")
+    assert html =~ "shell-only"
+  end
 end

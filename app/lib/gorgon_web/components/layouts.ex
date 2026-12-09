@@ -27,6 +27,14 @@ defmodule GorgonWeb.Layouts do
         <.tab href={~p"/plan"} label="Plan" on={@active == :plan} />
         <.tab href={~p"/stable"} label="Stable" on={@active == :stable} />
         <.tab href={~p"/inbox"} label="Inbox" on={@active == :inbox} />
+        <button
+          type="button"
+          data-shell="collapse"
+          title="Collapse to the strip (Ctrl+Option+B)"
+          class="shell-only px-3 opacity-70 hover:opacity-100"
+        >
+          ⇥
+        </button>
       </div>
     </nav>
 

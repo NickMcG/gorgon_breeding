@@ -67,6 +67,32 @@ defmodule Gorgon.Overlay do
     }
   end
 
+  @doc """
+  For the collapsed strip: the soonest upcoming timer
+  (`%{what, who, at}`: a mating ending, a foal due, a horse ready) and how
+  many open matings need a result now (mating ended or foal due).
+  """
+  def next_timer(%{open: open, ready: ready, now: now}) do
+    upcoming =
+      for(
+        m <- open,
+        m.until && m.stage in [:mating, :pregnant],
+        do: %{
+          what: if(m.stage == :mating, do: "mating", else: "foal due"),
+          who: m.dam,
+          at: m.until
+        }
+      ) ++ for({name, at} <- ready, do: %{what: "ready", who: name, at: at})
+
+    %{
+      next:
+        upcoming
+        |> Enum.filter(&NaiveDateTime.after?(&1.at, now))
+        |> Enum.min_by(& &1.at, NaiveDateTime, fn -> nil end),
+      attention: Enum.count(open, &(&1.stage in [:awaiting_result, :due]))
+    }
+  end
+
   @doc "Records the start of a mating now (or at `at`)."
   def start_mating(sire, dam, at \\ now()),
     do: write_mating(%{sire: sire, dam: dam, result: "pending", started_at: at})

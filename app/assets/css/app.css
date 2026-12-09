@@ -109,3 +109,7 @@
   .section { @apply text-xs uppercase tracking-wide opacity-60 mb-1 mt-2; }
   .card-row { @apply rounded-md bg-base-200 px-2 py-1.5 mb-1.5; }
 }
+
+/* Controls that only make sense inside the Tauri overlay shell. */
+.shell-only { display: none; }
+.in-shell .shell-only { display: inline-flex; align-items: center; }

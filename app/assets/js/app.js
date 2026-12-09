@@ -40,6 +40,18 @@ window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 // connect if there are any LiveViews on the page
 liveSocket.connect()
 
+// Inside the Tauri overlay shell (window.__TAURI__ is injected there):
+// show shell-only controls, and send [data-shell] clicks ("collapse",
+// "expand") to the shell. In a browser these elements act normally.
+const tauri = window.__TAURI__
+if (tauri) document.documentElement.classList.add("in-shell")
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-shell]")
+  if (!el || !tauri) return
+  e.preventDefault()
+  tauri.core.invoke(el.dataset.shell).catch(err => console.error("shell:", err))
+})
+
 // expose liveSocket on window for web console debug logs and latency simulation:
 // >> liveSocket.enableDebug()
 // >> liveSocket.enableLatencySim(1000)  // enabled for duration of browser session

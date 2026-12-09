@@ -277,3 +277,10 @@
 **Reasoning:** OTP 26+ orders small atom-keyed maps by atom index, which varies between runs, so equal content encoded to different text and every import rewrote the files.
 
 ---
+## 2026-12-09 — 6c: strip is a separate page; the shell navigates between modes
+
+**Decision:** The collapsed strip is its own LiveView (`/strip`). The Tauri shell resizes the window and navigates to `/strip` on collapse, and back to the remembered page on expand. Pages call shell commands through `window.__TAURI__`, granted to the localhost origin by an explicit capability.
+
+**Reasoning:** A separate page keeps the normal pages unchanged and usable in a browser, and avoids putting strip data in every page's assigns. Granting the commands explicitly to the remote origin avoids depending on default command access for remote URLs.
+
+---
