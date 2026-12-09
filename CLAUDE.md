@@ -93,8 +93,14 @@ export of a horse only fills `?` positions; known positions never change.
   six mares; V = sire Virility, F = dam Fertility):
   `success% = 42 + (V + F)/4`, `male% = 50 + (V - F)/2`.
   The game shows both when a pair is picked, without committing; readings are in
-  docs/data/matings.csv (result `checked`). Untested: whether either is capped at
-  high values (197 x 201 would be 78.75 / 61.50).
+  docs/data/matings.csv (result `checked`).
+  Update 2026-12-09 (4/4 readings exact, sires 223, 226, 227, 228 with 207): the
+  success base is now 52, not 42 (+10, slope unchanged), and **male% is capped at
+  80** (85.0 and 81.5 both showed 80.00). Nick's Animal Husbandry skill gives a
+  mating bonus (+7% now, recently up from +6%; next +1% in 19 skill levels), which
+  explains at most 1 of the 10 points; the other +9 is unexplained. The base is
+  config `mating_success_base` (dated entries). A male floor at 20 and a success
+  cap are untested.
 - Timing (Nick, 2026-12-07, unmodified values read in game): a mating takes 3 h 24 min
   (stallion and mare both busy); gestation 3 days; recovery 2 h 38 min (a stallion
   after any mating attempt; a mare after a failed attempt or after foaling). Foals

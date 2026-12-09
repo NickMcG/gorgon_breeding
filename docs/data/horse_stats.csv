@@ -1,5 +1,5 @@
 name,sex,breed,sire,dam,temperament,toughness,ruggedness,enthusiasm,friendliness,intelligence,virility,status,released_on,height_vs_197,coat,markings,mane,effects,horns,notes
-Baby Horse 188,male,Plateau Pony,,,0,43,70,63,79,32,55,active,,,,,,,none,
+Baby Horse 188,male,Plateau Pony,,,0,43,70,63,79,32,55,released,2026-12-09,,,,,,none,"released 2026-12-09 to free slots (stable command, loss 0); no final screenshot, so height and looks are not recorded"
 Baby Horse 197,male,Standardbred,,,75,49,82,94,100,51,85,active,,reference,,,,,none,friendliness shown as 100+ (capped)
 Baby Horse 199,female,Standardbred,,,36,45,56,73,82,25,35,active,,,,,,,none,
 Baby Horse 201,female,Plateau Pony,Baby Horse 188,,0,40,63,54,83,29,62,active,,,,,,,none,father shown in game; mother not shown
@@ -11,8 +11,8 @@ Baby Horse 218,male,Standardbred,,,19,32,13,50,36,0,28,released,2026-12-03,short
 Baby Horse 220,female,Standardbred,Baby Horse 188,Baby Horse 207,35,8,22,36,39,4,34,active,,,,,,,none,
 Baby Horse 221,female,Statehelm,Baby Horse 188,Wild Horse St Female,37,48,58,17,34,3,30,active,,,,,,,none,
 Baby Horse 223,male,Standardbred,Baby Horse 188,Baby Horse 220,48,33,52,50,66,21,31,active,,,,,,,none,
-Baby Horse 224,male,Plateau Pony,Baby Horse 188,Baby Horse 221,0,37,57,62,70,27,42,active,,,,,,,none,
-Baby Horse 225,male,Plateau Pony,Baby Horse 188,Baby Horse 199,0,37,57,58,84,34,47,active,,,,,,,none,born 2026-12-03
+Baby Horse 224,male,Plateau Pony,Baby Horse 188,Baby Horse 221,0,37,57,62,70,27,42,released,2026-12-09,,,,,,none,"released 2026-12-09 to free slots (stable command, loss 0); no final screenshot, so height and looks are not recorded"
+Baby Horse 225,male,Plateau Pony,Baby Horse 188,Baby Horse 199,0,37,57,58,84,34,47,released,2026-12-09,,,,,,none,"born 2026-12-03; released 2026-12-09 to free slots (stable command, loss 0); no final screenshot, so height and looks are not recorded"
 Baby Horse 226,male,Standardbred,Baby Horse 197,Baby Horse 201,66,46,71,76,91,43,85,active,,,,,,,none,born 2026-12-03
 Wild Horse Bl Male,male,Blanketed,,,18,37,2,61,24,8,18,active,,,,,,,none,
 Wild Horse Cl Female,female,Calico,,,37,32,27,31,35,0,15,active,,,,,,,none,

@@ -27,3 +27,7 @@ date,sire,dam,result,success_chance,male_chance,foal,notes,started_at
 2026-12-07,Baby Horse 226,Baby Horse 221,pregnant,,,,"start worked back from 'born in 1 day 8 hours' read 2026-12-09 07:58 (game shows whole hours, so up to 1 h early)",2026-12-07 12:34
 2026-12-07,Baby Horse 197,Wild Horse Female 02B1,pregnant,,,,start worked back from 'born in 1 day 17 hours' read 2026-12-09 07:58 (up to 1 h early),2026-12-07 21:34
 2026-12-08,Baby Horse 197,Baby Horse 201,pregnant,,,,mated after the plan run 2026-12-08 22:02; success chance not read,
+2026-12-09,Baby Horse 226,Baby Horse 207,checked,77.00,80.00,,"read 2026-12-09; old formula said 67.00 / 85.00; explained by success base 52 (was 42) and male capped at 80",
+2026-12-09,Baby Horse 223,Baby Horse 207,checked,63.50,58.00,,read 2026-12-09 to test the 226 x 207 mismatch,
+2026-12-09,Baby Horse 227,Baby Horse 207,checked,69.25,69.50,,read 2026-12-09 to test the 226 x 207 mismatch,
+2026-12-09,Baby Horse 228,Baby Horse 207,checked,75.25,80.00,,read 2026-12-09 to test the 226 x 207 mismatch,

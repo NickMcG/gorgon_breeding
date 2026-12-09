@@ -37,9 +37,9 @@ defmodule Gorgon.Engine.PlanTest do
         assert_in_delta p.value, p.p_breed * p.mean_score, 1.0e-9
       end
 
-      # 197 x 199: chances from the verified mating formulas.
+      # 197 x 199: chances from the verified mating formulas (base 52 since 2026-12-09).
       p = Enum.find(pairs, &(&1.sire == "Baby Horse 197" and &1.dam == "Baby Horse 199"))
-      assert p.mating == %{success: 72.0, male: 75.0}
+      assert p.mating == %{success: 82.0, male: 75.0}
       assert p.p_better["male"] <= 0.75 and p.p_better["female"] <= 0.25
     end
 

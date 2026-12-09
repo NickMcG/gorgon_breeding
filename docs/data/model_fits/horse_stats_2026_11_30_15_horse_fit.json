@@ -62,8 +62,8 @@
     }
   },
   "kind": "stats",
-  "notes": "Rounded bases from CLAUDE.md / design doc. Plateau Pony Temperament base is an upper bound (<= -36) under a cap of 30. Calico and Blanketed bases come from one horse each (unverified); Calico Intelligence unknown (only value is 0, the floor).",
   "species": "Horse",
+  "notes": "Rounded bases from CLAUDE.md / design doc. Plateau Pony Temperament base is an upper bound (<= -36) under a cap of 30. Calico and Blanketed bases come from one horse each (unverified); Calico Intelligence unknown (only value is 0, the floor).",
   "fitted_on": "2026-11-30",
   "sample_size": 15
 }

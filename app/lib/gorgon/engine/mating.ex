@@ -1,24 +1,55 @@
 defmodule Gorgon.Engine.Mating do
   @moduledoc """
-  Mating chances the game shows when a pair is picked (verified 2026-12-04:
-  12 of 12 readings exact, sires 188 and 223 with six mares):
+  Mating chances the game shows when a pair is picked (V = sire Virility,
+  F = dam Fertility, the mare's value of the shared Virility stat):
 
-      success% = 42 + (sire Virility + dam Fertility) / 4
-      male%    = 50 + (sire Virility - dam Fertility) / 2
+      success% = base + (V + F) / 4
+      male%    = min(80, 50 + (V - F) / 2)
 
-  Fertility is the mare's value of the shared Virility stat. Whether the game
-  caps either value at the high end is untested; results are clamped to
-  0-100 only as a safeguard.
+  Verified: 12 of 12 readings exact on 2026-12-04 (base 42, sires 188 and
+  223) and 4 of 4 on 2026-12-09 (base 52, sires 223, 226, 227, 228 with 207).
+  The base moved +10 between those dates with the slope unchanged. Nick's
+  Animal Husbandry skill adds a mating bonus (+7% on 2026-12-09, recently up
+  from +6%), which explains at most 1 of the 10; the rest is unexplained.
+  The base in use is config `mating_success_base`, a list of
+  `{first_date, base}`; a reading uses the latest entry on or before its date.
+
+  The male cap at 80 is verified twice (85.0 and 81.5 both showed 80.00).
+  A matching floor at 20 is a guess and is not applied. Success is clamped to
+  0-100 only as a safeguard (no cap is verified).
   """
 
-  def success(virility, fertility), do: clamp(42 + (virility + fertility) / 4)
-  def male(virility, fertility), do: clamp(50 + (virility - fertility) / 2)
+  @male_cap 80.0
+
+  def success(virility, fertility, base \\ base_on(today())),
+    do: clamp(base + (virility + fertility) / 4)
+
+  def male(virility, fertility),
+    do: (50 + (virility - fertility) / 2) |> clamp() |> min(@male_cap)
 
   @doc "`%{success: %, male: %}`, or nil when either stat is unknown."
-  def chances(virility, fertility) when is_number(virility) and is_number(fertility),
-    do: %{success: success(virility, fertility), male: male(virility, fertility)}
+  def chances(virility, fertility, date \\ today())
 
-  def chances(_, _), do: nil
+  def chances(virility, fertility, date) when is_number(virility) and is_number(fertility),
+    do: %{success: success(virility, fertility, base_on(date)), male: male(virility, fertility)}
+
+  def chances(_, _, _), do: nil
+
+  @doc "The success base in force on `date` (config `mating_success_base`)."
+  def base_on(date) do
+    entries =
+      :gorgon
+      |> Application.get_env(:mating_success_base, [{"2026-12-04", 42}])
+      |> Enum.map(fn {d, b} -> {Date.from_iso8601!(d), b} end)
+      |> Enum.sort_by(&elem(&1, 0), Date)
+
+    case Enum.filter(entries, fn {d, _} -> Date.compare(d, date) != :gt end) do
+      [] -> entries |> hd() |> elem(1)
+      past -> past |> List.last() |> elem(1)
+    end
+  end
+
+  defp today, do: NaiveDateTime.local_now() |> NaiveDateTime.to_date()
 
   defp clamp(x), do: x |> max(0.0) |> min(100.0)
 end

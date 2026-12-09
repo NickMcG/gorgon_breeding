@@ -62,7 +62,7 @@ defmodule Gorgon.Importer.Matings do
 
       report
       |> Report.count(:matings)
-      |> check_chances(label, sire, dam, success, male)
+      |> check_chances(label, date, sire, dam, success, male)
       |> check_foal(label, sire, dam, foal)
     else
       {:error, {:unknown_horse, name}} -> Report.error(report, "#{label}: unknown horse #{name}")
@@ -73,13 +73,13 @@ defmodule Gorgon.Importer.Matings do
     end
   end
 
-  defp check_chances(report, _label, _sire, _dam, nil, nil), do: report
+  defp check_chances(report, _label, _date, _sire, _dam, nil, nil), do: report
 
-  defp check_chances(report, label, sire, dam, success, male) do
+  defp check_chances(report, label, date, sire, dam, success, male) do
     v = sire && stat(sire)
     f = dam && stat(dam)
 
-    case Formula.chances(v, f) do
+    case Formula.chances(v, f, date) do
       nil ->
         report
 

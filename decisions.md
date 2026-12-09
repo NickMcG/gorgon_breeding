@@ -255,3 +255,10 @@
 **Reasoning:** Keeps the CSVs the source of truth (Nick's choice) with one write path for CLI and UI. The look-ahead takes ~1–1.5 min, too slow to run on page load. Times are local because Nick reads the game clock; older rows have only a date, so guessing a time would show wrong countdowns.
 
 ---
+## 2026-12-09 — Mating success base is dated; male chance capped at 80
+
+**Decision:** `success% = base + (V+F)/4` with the base read from config `mating_success_base` as dated entries (42 from 2026-12-04, 52 from 2026-12-09); `male% = min(80, 50 + (V-F)/2)`. Old readings are checked against the base of their own date.
+
+**Reasoning:** Four readings on 2026-12-09 all sat exactly +10 above the 12-04 formula with the same slope, and both pairs whose male% would exceed 80 showed 80.00. The base changes over time (Animal Husbandry gives part of it), so a single constant would make old or new readings fail; dated entries keep all 16 readings checkable. The 80 floor-side symmetry (20) is not applied because nothing tests it.
+
+---

@@ -75,8 +75,8 @@
     }
   },
   "kind": "stats",
-  "notes": "Least squares, floor/cap readings as bounds. In-sample error 3.52; leave-one-horse-out error 4.66 over 108 values (used for prediction ranges).",
   "species": "Horse",
+  "notes": "Least squares, floor/cap readings as bounds. In-sample error 3.52; leave-one-horse-out error 4.66 over 108 values (used for prediction ranges).",
   "fitted_on": "2026-12-04",
   "sample_size": 19
 }
