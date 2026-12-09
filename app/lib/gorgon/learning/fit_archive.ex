@@ -95,15 +95,20 @@ defmodule Gorgon.Learning.FitArchive do
     "#{String.downcase(f.species)}_#{f.kind}_#{slug}.json"
   end
 
-  # Write only when the content differs; true when written.
+  # Write only when the content differs; true when written. Compared as decoded
+  # JSON: map key order is not stable between runs (OTP 26+ orders atom keys by
+  # atom index), so equal content can encode to different text.
   defp put(path, data) do
     text = Jason.encode!(data, pretty: true) <> "\n"
 
-    if File.read(path) == {:ok, text} do
+    with {:ok, old} <- File.read(path),
+         {:ok, decoded} <- Jason.decode(old),
+         true <- decoded == Jason.decode!(text) do
       false
     else
-      File.write!(path, text)
-      true
+      _ ->
+        File.write!(path, text)
+        true
     end
   end
 end
