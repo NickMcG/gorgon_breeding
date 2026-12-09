@@ -45,7 +45,10 @@ defmodule GorgonWeb.OverlayLiveTest do
     refute render(view) =~ "Born"
   end
 
-  test "Now: a started mating shows up with its countdown and result buttons", %{conn: conn, dir: dir} do
+  test "Now: a started mating shows up with its countdown and result buttons", %{
+    conn: conn,
+    dir: dir
+  } do
     {:ok, view, _} = live(conn, ~p"/")
     {:ok, _, _} = Gorgon.Overlay.start_mating("Baby Horse 188", "Baby Horse 207")
 
@@ -72,7 +75,9 @@ defmodule GorgonWeb.OverlayLiveTest do
     |> element(~s(button[phx-value-name="Baby Horse 207"]))
     |> render_click()
 
-    assert File.read!(Path.join(dir, "horse_stats.csv")) =~ ~r/Baby Horse 207,female,Standardbred,[^\n]*,released,\d{4}-\d{2}-\d{2}/
+    assert File.read!(Path.join(dir, "horse_stats.csv")) =~
+             ~r/Baby Horse 207,female,Standardbred,[^\n]*,released,\d{4}-\d{2}-\d{2}/
+
     refute render(view) =~ ~s(phx-value-name="Baby Horse 207")
   end
 
@@ -90,5 +95,48 @@ defmodule GorgonWeb.OverlayLiveTest do
 
   test "horse images: no path outside the images folder", %{conn: conn} do
     assert conn |> get("/horse-images/../../etc/passwd") |> response(404)
+  end
+
+  test "Inbox: a new screenshot is listed, reviewed and kept", %{conn: conn, dir: dir} do
+    shot =
+      Gorgon.Repo.insert!(%Gorgon.Registry.Screenshot{
+        file_name: "Gorgon-2026-12-09-15-00-00Z.png",
+        taken_at: ~U[2026-12-09 15:00:00Z],
+        kind: "preview",
+        background: "beige",
+        relative_width: 0.95,
+        text: %{
+          "name" => "Baby Horse 229",
+          "breed" => "Standardbred",
+          "sex" => "female",
+          "father" => "Baby Horse 197",
+          "mother" => "Baby Horse 199",
+          "stats" => %{"temperament" => 60, "virility" => 50},
+          "capped" => [],
+          "missing" => []
+        },
+        flags: ["stats_incomplete"],
+        notes: ["not read: toughness"],
+        review: "pending"
+      })
+
+    {:ok, _, html} = live(conn, ~p"/")
+    assert html =~ "in the inbox to review"
+
+    {:ok, _, html} = live(conn, ~p"/inbox")
+    assert html =~ "Baby Horse 229"
+    assert html =~ "stats_incomplete"
+
+    {:ok, view, html} = live(conn, ~p"/inbox/#{shot.id}")
+    assert html =~ "new row in horse_stats.csv"
+    assert html =~ "stays in Screenshots"
+
+    view |> form("form", %{f: %{toughness: "33"}}) |> render_submit()
+
+    assert File.read!(Path.join(dir, "horse_stats.csv")) =~
+             "Baby Horse 229,female,Standardbred,Baby Horse 197,Baby Horse 199,60,33,,,,,50,active"
+
+    # The open 197 x 199 pregnancy produced her.
+    assert File.read!(Path.join(dir, "matings.csv")) =~ "Baby Horse 199,foal,,,Baby Horse 229"
   end
 end

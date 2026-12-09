@@ -6,7 +6,7 @@ defmodule GorgonWeb.NowLive do
 
   alias Gorgon.Engine.Timers
   alias Gorgon.Overlay
-  alias Gorgon.Overlay.PlanCache
+  alias Gorgon.Overlay.{Inbox, PlanCache}
 
   @tick 30_000
 
@@ -21,7 +21,7 @@ defmodule GorgonWeb.NowLive do
     {:ok, socket |> assign(page_title: "Now", plan: PlanCache.get(), born: nil) |> load()}
   end
 
-  defp load(socket), do: assign(socket, status: Overlay.status())
+  defp load(socket), do: assign(socket, status: Overlay.status(), inbox: Inbox.count())
 
   @impl true
   def handle_info(:tick, socket), do: {:noreply, load(socket)}
@@ -85,6 +85,11 @@ defmodule GorgonWeb.NowLive do
           @status.now
         )}</span>
       </div>
+
+      <.link :if={@inbox > 0} navigate={~p"/inbox"} class="card-row block mt-2 hover:bg-base-200">
+        <span class="badge badge-sm badge-warning">{@inbox}</span>
+        {if @inbox == 1, do: "item", else: "items"} in the inbox to review
+      </.link>
 
       <section>
         <h2 class="section">In progress</h2>

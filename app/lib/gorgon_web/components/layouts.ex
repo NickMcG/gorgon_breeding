@@ -13,7 +13,7 @@ defmodule GorgonWeb.Layouts do
 
   @doc """
   The overlay layout: a narrow column (the overlay window is about 400 pt
-  wide) with a tab bar. `active` is the current tab (:now, :plan, :stable).
+  wide) with a tab bar. `active` is the current tab (:now, :plan, :stable, :inbox).
   """
   attr :flash, :map, required: true
   attr :active, :atom, default: nil
@@ -26,6 +26,7 @@ defmodule GorgonWeb.Layouts do
         <.tab href={~p"/"} label="Now" on={@active == :now} />
         <.tab href={~p"/plan"} label="Plan" on={@active == :plan} />
         <.tab href={~p"/stable"} label="Stable" on={@active == :stable} />
+        <.tab href={~p"/inbox"} label="Inbox" on={@active == :inbox} />
       </div>
     </nav>
 

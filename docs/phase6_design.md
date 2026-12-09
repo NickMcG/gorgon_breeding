@@ -154,3 +154,28 @@ Each step is usable on its own (in a browser before the shell exists).
    revisit after use.
 5. Branches: stay stacked for now (`phase6/overlay` from `phase4/solver`); Nick
    will open PRs to review later.
+
+## 6b as built (2026-12-09)
+
+- `Gorgon.Overlay.Watcher` (started with the web server only; off in tests).
+  `file_system` on Reports and Screenshots; a file is handled once its size is
+  unchanged for 1 s. A `Genes_*.txt` is imported on its own (then the
+  parentage check and saved-prediction check); `Genes_WildHorse.txt` is
+  archived after import. Screenshots are imported as a batch (so a 197 shot in
+  the same batch sets the scale) in review mode. At start: a catch-up of both
+  folders. Import warnings and errors are kept (last 30) for the inbox page.
+- Review mode (`Screenshots.import_dir(review: true)`): crops, the screenshots
+  table and `screenshots.csv` are written as before, but nothing is moved to
+  the Trash and no stats are filled in. The shot is `review: "pending"`.
+- `Gorgon.Overlay.Inbox`: `draft` (a non-blank horse_stats.csv value wins;
+  otherwise the screen; sex from the Virility/Fertility label; parents matched
+  to registry names; height wording only from a clean standard preview with a
+  session reference), `keep` (validates sex, stats 0-100 and parents; writes
+  only columns the file has; a new row also marks its parents' open
+  pending/pregnant mating `foal`; trashes only an unflagged shot), `dismiss`.
+- `/inbox` lists pending shots, horses with genes but no stats, and the import
+  log; `/inbox/:id` is the review form (stat input · screen · model, a stat
+  more than 12 from the model highlighted). The Now page shows the inbox count.
+- Not done yet: extra views from the watcher are not detected as such (a
+  rotated-camera shot is flagged `not_head_on` and so never trashed; Keep still
+  records its looks). `mix gorgon.screenshots --view` remains for that.

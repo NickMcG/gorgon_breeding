@@ -98,9 +98,13 @@ export of a horse only fills `?` positions; known positions never change.
   success base is now 52, not 42 (+10, slope unchanged), and **male% is capped at
   80** (85.0 and 81.5 both showed 80.00). Nick's Animal Husbandry skill gives a
   mating bonus (+7% now, recently up from +6%; next +1% in 19 skill levels), which
-  explains at most 1 of the 10 points; the other +9 is unexplained. The base is
-  config `mating_success_base` (dated entries). A male floor at 20 and a success
-  cap are untested.
+  explains at most 1 of the 10 points; the other +9 is unexplained (Nick: no buff,
+  food or stable upgrade; the 12-04 skill bonus was not noted). Hypothesis (Nick):
+  the real-world moon phase, which the game uses for other things (e.g. mutation
+  chance). 12-04 was a waning crescent, 12-09 a new moon (computed). Test: re-read
+  223 x 207 (63.50 on 12-09) at other phases; a drift back toward 53.50 supports
+  it. The base is config `mating_success_base` (dated entries). A male floor at
+  20 and a success cap are untested.
 - Timing (Nick, 2026-12-07, unmodified values read in game): a mating takes 3 h 24 min
   (stallion and mare both busy); gestation 3 days; recovery 2 h 38 min (a stallion
   after any mating attempt; a mare after a failed attempt or after foaling). Foals
@@ -293,7 +297,18 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    matings.csv / horse_stats.csv (config `data_dir`) and re-import. matings.csv has a
    `started_at` column (local time; `mix gorgon.mating --at`; blank on older rows, which
    get no countdown). Fits are archived in docs/data/model_fits (JSON + active.json),
-   written on save/activate/import and loaded on import. Next: 6b watcher + inbox,
-   6c Tauri shell + strip, 6d packaging, 6e gene hunting.
+   written on save/activate/import and loaded on import.
+   6b (2026-12-09): with `mix phx.server` running, a watcher (FSEvents) imports new
+   `Genes_*.txt` (a wild export is archived) and new screenshots as they arrive,
+   and catches up at start. Screenshots are imported in review mode: Inbox page
+   (`/inbox`), one card per shot with the crop, flags, and a form (sex from the
+   Virility/Fertility label, breed, parents, stats beside the screen read and the
+   model, looks, height wording from the size vs 197). A value already in
+   horse_stats.csv wins over the screen. **Keep** writes the row (new horse: new
+   row, and its parents' open mating is marked `foal`), then trashes the original
+   only if the shot has no flags; **Dismiss** writes and moves nothing. The inbox
+   also lists active horses with genes but no stats, and import warnings/errors.
+   `mix gorgon.screenshots` still works as before (no review).
+   Next: 6c Tauri shell + strip, 6d packaging, 6e gene hunting.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

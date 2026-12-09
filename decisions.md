@@ -262,3 +262,18 @@
 **Reasoning:** Four readings on 2026-12-09 all sat exactly +10 above the 12-04 formula with the same slope, and both pairs whose male% would exceed 80 showed 80.00. The base changes over time (Animal Husbandry gives part of it), so a single constant would make old or new readings fail; dated entries keep all 16 readings checkable. The 80 floor-side symmetry (20) is not applied because nothing tests it.
 
 ---
+## 2026-12-09 — 6b: screenshots imported in review mode; Keep writes the CSV
+
+**Decision:** The watcher imports screenshots with `review: true`: images and the screenshot record are saved, but no stats are filled in and nothing is trashed until Nick presses Keep in the inbox. Keep writes horse_stats.csv (a non-blank recorded value wins over the screen read), marks the parents' open mating `foal` for a new horse, and trashes the original only if the shot has no flags. Genes exports are imported one file at a time, not by re-running the full import.
+
+**Reasoning:** Nick chose to confirm each screenshot import (2026-12-08). Stats are fixed at birth, so a recorded value that differs from a new read is more likely a misread; the card shows both. One-file imports keep unrelated files (e.g. an unsupported bee export) from re-reporting errors on every change. The trash rule (unflagged only) is unchanged.
+
+---
+
+## 2026-12-09 — Fit archive compares decoded JSON
+
+**Decision:** The fit archive rewrites a file only when its decoded JSON differs.
+
+**Reasoning:** OTP 26+ orders small atom-keyed maps by atom index, which varies between runs, so equal content encoded to different text and every import rewrote the files.
+
+---

@@ -20,6 +20,8 @@ defmodule GorgonWeb.Router do
     live "/", NowLive
     live "/plan", PlanLive
     live "/stable", StableLive
+    live "/inbox", InboxLive
+    live "/inbox/:id", InboxLive, :review
     live "/horses/:name", HorseLive
     get "/horse-images/*path", HorseImageController, :show
   end

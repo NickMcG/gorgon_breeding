@@ -7,6 +7,18 @@ defmodule Gorgon.Importer.StatsLog do
 
   alias Gorgon.Importer.CsvFile
 
+  @doc "`name`'s row as `%{column => value}`, or nil."
+  def get(path, name) do
+    if File.exists?(path) do
+      Enum.find_value(CsvFile.rows(CsvFile.read(path)), fn {r, _} ->
+        r && r["name"] == name && r
+      end)
+    end
+  end
+
+  @doc "The file's column names."
+  def columns(path), do: CsvFile.read(path).header
+
   @doc "Sets `changes` (`%{column => value}`) on `name`'s row. `{:ok, row}` or `{:error, reason}`."
   def update(path, name, changes) do
     file = CsvFile.read(path)

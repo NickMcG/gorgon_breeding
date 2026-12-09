@@ -21,6 +21,11 @@ defmodule Gorgon.Importer.Screenshots do
   `:trash_screenshots` config is false. Flagged previews and other
   screenshots are never moved. Every file is recorded so it is scanned once;
   `recheck_flagged: true` scans flagged previews again.
+
+  `review: true` (the overlay watcher) records previews and views as
+  `review: "pending"` for the inbox and stops there: nothing is moved to the
+  Trash and no stats are filled in until Nick keeps the shot
+  (`Gorgon.Overlay.Inbox.keep/2`).
   """
 
   require Logger
@@ -52,15 +57,17 @@ defmodule Gorgon.Importer.Screenshots do
   @doc """
   Options: `:dir` (default config `:screenshots_dir`), `:images_dir`
   (config `:horse_images_dir`), `:keep`, `:dry_run`, `:recheck_flagged`,
-  `:views` (file names of extra views).
+  `:views` (file names of extra views), `:review`.
   """
   def import_dir(opts \\ [], report \\ Report.new()) do
     dir = opts[:dir] || Application.fetch_env!(:gorgon, :screenshots_dir)
     images = opts[:images_dir] || Application.fetch_env!(:gorgon, :horse_images_dir)
 
+    review? = Keyword.get(opts, :review, false)
+
     trash? =
       Application.get_env(:gorgon, :trash_screenshots, false) and
-        not Keyword.get(opts, :keep, false)
+        not Keyword.get(opts, :keep, false) and not review?
 
     dry? = Keyword.get(opts, :dry_run, false)
 
@@ -99,6 +106,7 @@ defmodule Gorgon.Importer.Screenshots do
           Enum.reduce(scans, report, fn s, report ->
             s
             |> judge(refs)
+            |> Map.put(:review, if(review? and s.kind in ["preview", "view"], do: "pending"))
             |> commit(known[s.file_name], images, dir, trash?, dry?, report)
           end)
         after
@@ -440,7 +448,7 @@ defmodule Gorgon.Importer.Screenshots do
       if existing, do: Repo.delete!(existing)
       Repo.insert!(record(s, crop_path, mask_path))
       if s.kind in ["preview", "view"], do: append_csv(images, s, crop_path)
-      report = fill_stats(s, report)
+      report = if s.review, do: report, else: fill_stats(s, report)
       maybe_trash(s, dir, trash?, report)
     end
   end
@@ -506,7 +514,8 @@ defmodule Gorgon.Importer.Screenshots do
       flags: s.flags,
       notes: s.notes,
       crop_path: crop_path,
-      mask_path: mask_path
+      mask_path: mask_path,
+      review: s[:review]
     }
   end
 

@@ -18,6 +18,8 @@ defmodule Gorgon.Application do
       ]
       # The plan cache runs only with the web server (not for mix tasks or tests).
       |> Kernel.++(if(plan_cache?(), do: [Gorgon.Overlay.PlanCache], else: []))
+      # The folder watcher likewise (it imports files as the game writes them).
+      |> Kernel.++(if(watcher?(), do: [Gorgon.Overlay.Watcher], else: []))
       |> Kernel.++([GorgonWeb.Endpoint])
 
     # See https://elixir.hexdocs.pm/Supervisor.html
@@ -36,6 +38,11 @@ defmodule Gorgon.Application do
 
   defp plan_cache? do
     Application.get_env(:gorgon, :overlay_plan_cache, true) and
+      Phoenix.Endpoint.server?(:gorgon, GorgonWeb.Endpoint)
+  end
+
+  defp watcher? do
+    Application.get_env(:gorgon, :overlay_watcher, true) and
       Phoenix.Endpoint.server?(:gorgon, GorgonWeb.Endpoint)
   end
 

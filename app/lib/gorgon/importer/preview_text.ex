@@ -6,10 +6,11 @@ defmodule Gorgon.Importer.PreviewText do
   merges the two ("Temperament 75"). A value reading "100+" is a capped stat
   and counts as 100.
 
-  Returns `%{name, breed, father, mother, husbandry, stats, capped, missing}`
+  Returns `%{name, breed, father, mother, husbandry, sex, stats, capped, missing}`
   where `stats` maps stat names to integers, `capped` lists stats shown as
   "100+", and `missing` lists stats that were not readable (e.g. the window
-  was too short to show them). Fertility is stored as virility.
+  was too short to show them). Fertility is stored as virility; `sex` is
+  "female" when the Fertility label was read, "male" for Virility.
   """
 
   @labels [
@@ -59,6 +60,7 @@ defmodule Gorgon.Importer.PreviewText do
       father: fields["father"],
       mother: fields["mother"],
       husbandry: fields["husbandry"],
+      sex: sex(lines),
       stats: stats,
       capped: Enum.reverse(capped),
       missing: Enum.reverse(missing),
@@ -130,6 +132,17 @@ defmodule Gorgon.Importer.PreviewText do
 
       _ ->
         :error
+    end
+  end
+
+  # Mares show "Fertility", stallions "Virility" (the same stat).
+  defp sex(lines) do
+    labels = Enum.map(lines, &String.downcase(&1["text"]))
+
+    cond do
+      Enum.any?(labels, &String.starts_with?(&1, "fertility")) -> "female"
+      Enum.any?(labels, &String.starts_with?(&1, "virility")) -> "male"
+      true -> nil
     end
   end
 

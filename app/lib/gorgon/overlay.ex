@@ -27,6 +27,15 @@ defmodule Gorgon.Overlay do
   @doc "Local time, as the game clock Nick reads."
   def now, do: NaiveDateTime.local_now() |> NaiveDateTime.truncate(:second)
 
+  @doc "A UTC time as local wall-clock time (the Mac's time zone, DST included)."
+  def local(%DateTime{} = utc) do
+    utc
+    |> DateTime.to_naive()
+    |> NaiveDateTime.to_erl()
+    |> :calendar.universal_time_to_local_time()
+    |> NaiveDateTime.from_erl!()
+  end
+
   @doc """
   Matings in progress with their stage and countdown, horses still busy or
   recovering, and stable slots.

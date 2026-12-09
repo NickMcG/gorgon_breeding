@@ -42,6 +42,12 @@ defmodule Gorgon.Importer.ScreenshotsTest do
 
       assert t.capped == ["friendliness"]
       assert t.missing == []
+      assert t.sex == "male"
+    end
+
+    test "a Fertility label means a mare" do
+      {_, json} = scan("17-43-52")
+      assert PreviewText.parse(json["infoText"]).sex == "female"
     end
 
     test "parents, and Fertility read as virility" do

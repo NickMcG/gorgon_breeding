@@ -28,6 +28,8 @@ defmodule Gorgon.Registry.Screenshot do
     field :crop_path, :string
     field :mask_path, :string
     field :trashed, :boolean, default: false
+    # Overlay inbox: nil (imported by the mix task), "pending", "kept", "dismissed".
+    field :review, :string
     timestamps(type: :utc_datetime)
   end
 end

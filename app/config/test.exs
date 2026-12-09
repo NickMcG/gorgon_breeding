@@ -40,4 +40,5 @@ config :gorgon,
   fit_archive_dir: nil,
   data_dir: "/nonexistent/data",
   overlay_plan_cache: false,
+  overlay_watcher: false,
   trash_screenshots: false
