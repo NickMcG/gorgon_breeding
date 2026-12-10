@@ -187,7 +187,7 @@ Each step is usable on its own (in a browser before the shell exists).
   `local.gorgon.breeding`, bundle target `app` only.
 - Modes: expanded (as the spike: docked right, 400 pt, full height, title
   bar, min width 320) and strip (72 x 240 pt, undecorated, not resizable,
-  vertically centred on the right edge of the work area, page `/strip`).
+  on the right edge of the work area, top edge a quarter of the way down (Nick, 2026-12-09; was centred), page `/strip`).
   Collapsing remembers the page shown and expanding returns to it.
 - Ctrl+Option+B: expanded <-> strip (a hidden window comes back in its last
   mode). Ctrl+Option+Shift+B: hide/show. The pages call the `collapse` and

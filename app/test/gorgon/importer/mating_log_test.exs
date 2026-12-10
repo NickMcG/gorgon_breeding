@@ -125,6 +125,27 @@ defmodule Gorgon.Importer.MatingLogTest do
            """
   end
 
+  test "the same result again updates the open row (fills started_at, adds notes)", %{path: path} do
+    File.write!(path, """
+    date,sire,dam,result,success_chance,male_chance,foal,notes,started_at\r
+    2026-12-07,Baby Horse 197,Baby Horse 220,pregnant,,,,foal due 2026-12-10,\r
+    """)
+
+    assert {:updated, _} =
+             MatingLog.record(path, %{
+               sire: "Baby Horse 197",
+               dam: "Baby Horse 220",
+               result: "pregnant",
+               notes: "start worked back",
+               started_at: ~N[2026-12-07 07:56:00]
+             })
+
+    assert File.read!(path) == """
+           date,sire,dam,result,success_chance,male_chance,foal,notes,started_at\r
+           2026-12-07,Baby Horse 197,Baby Horse 220,pregnant,,,,foal due 2026-12-10; start worked back,2026-12-07 07:56\r
+           """
+  end
+
   test "started_at values parse as local time" do
     assert Matings.started_at("2026-12-08 09:30") == {:ok, ~N[2026-12-08 09:30:00]}
     assert Matings.started_at("") == {:ok, nil}

@@ -291,3 +291,10 @@
 **Reasoning:** `externalBin` expects a single executable, and a release is a directory (a single-binary wrapper like Burrito adds a dependency for no gain here). Sharing the database keeps the app and `mix gorgon.*` consistent; the CSVs remain the source of truth either way. Reusing a running server lets Nick keep using `mix phx.server` without a port clash.
 
 ---
+## 2026-12-09 — Strip a quarter down the screen; same-result mating updates
+
+**Decision:** The collapsed strip's top edge now sits 25% of the way down the work area (`STRIP_TOP` in app/src-tauri/src/lib.rs) instead of being centred. `gorgon.mating` now updates an open row when the same result is recorded again (pending → pending, pregnant → pregnant), so start times and notes can be filled in later.
+
+**Reasoning:** Nick asked for the strip higher. Re-recording `pregnant` to add a worked-back `started_at` previously appended a duplicate row, because only forward moves (pending → pregnant → foal) counted as updates.
+
+---

@@ -312,7 +312,7 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    6c (2026-12-09): Tauri shell in app/src-tauri (from the spike). Run the server
    (`cd app && mix phx.server`), then `cd app/src-tauri && cargo tauri dev`. Two
    modes: expanded (docked right, 400 pt, full height) and a strip (72 x 240 pt,
-   no title bar, centred on the right edge: free slots, next timer, `!` = matings
+   no title bar, right edge, top a quarter of the way down (`STRIP_TOP` in lib.rs; Nick 2026-12-09): free slots, next timer, `!` = matings
    needing a result, inbox count). Ctrl+Option+B switches (the ⇥ tab-bar button
    collapses, a click on the strip expands); Ctrl+Option+Shift+B hides/shows.
    Shell-only buttons show only inside the shell (`window.__TAURI__`).

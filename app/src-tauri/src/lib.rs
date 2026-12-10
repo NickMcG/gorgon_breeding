@@ -5,7 +5,7 @@
 //!
 //! * expanded: docked to the right edge of the monitor's work area, 400 pt
 //!   wide, full height, with a title bar; the normal pages.
-//! * strip: 72 x 240 pt, no title bar, vertically centred on the right edge;
+//! * strip: 72 x 240 pt, no title bar, on the right edge, top a quarter of the way down;
 //!   the `/strip` page (free slots, next timer, inbox count).
 //!
 //! Ctrl+Option+B switches between them (and shows a hidden window);
@@ -30,6 +30,8 @@ const MIN_WIDTH: f64 = 320.0;
 /// Strip size, logical points.
 const STRIP_WIDTH: f64 = 72.0;
 const STRIP_HEIGHT: f64 = 240.0;
+/// The strip's top edge sits this fraction of the way down the screen.
+const STRIP_TOP: f64 = 0.25;
 /// Where the pages are served when the window shows something else (e.g. the
 /// "waiting for the server" placeholder).
 const DEFAULT_ORIGIN: &str = "http://localhost:4000";
@@ -89,7 +91,7 @@ fn place_expanded(window: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
-/// The strip: small, undecorated, vertically centred on the right edge.
+/// The strip: small, undecorated, on the right edge, top a quarter of the way down.
 fn place_strip(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_min_size(None::<Size>)?;
     window.set_decorations(false)?;
@@ -98,7 +100,7 @@ fn place_strip(window: &WebviewWindow) -> tauri::Result<()> {
         let width = ((STRIP_WIDTH * scale).round() as u32).min(size.width);
         let height = ((STRIP_HEIGHT * scale).round() as u32).min(size.height);
         let x = pos.x + (size.width - width) as i32;
-        let y = pos.y + ((size.height - height) / 2) as i32;
+        let y = pos.y + ((size.height as f64 * STRIP_TOP).round() as u32).min(size.height - height) as i32;
         window.set_size(PhysicalSize::new(width, height))?;
         window.set_position(PhysicalPosition::new(x, y))?;
     }

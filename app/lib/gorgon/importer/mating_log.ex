@@ -17,7 +17,7 @@ defmodule Gorgon.Importer.MatingLog do
   # Before 2026-12-08 the file had no started_at column; it is added (blank
   # on every older row) the first time the file is written.
   @old_header ~w(date sire dam result success_chance male_chance foal notes)
-  @follows %{"pending" => ~w(pregnant none foal), "pregnant" => ~w(foal none)}
+  @follows %{"pending" => ~w(pending pregnant none foal), "pregnant" => ~w(pregnant foal none)}
 
   @doc """
   `attrs`: `sire`, `dam`, `result` (full names), and optionally `date`
