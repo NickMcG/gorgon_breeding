@@ -204,6 +204,12 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
   neither beats 197 (490). The preview's "Stabled" date on both is 12/04/2026 (the
   mating date, not the birth on 12/07).
 
+- Fourth out-of-sample check (2026-12-10, from each foal's own genome, active fit): 229
+  (197 x 220, male Sb) mean abs error 1.6, 230 (226 x 221, male Sb) 2.7; largest miss
+  Ruggedness +5 and Intelligence +5 (230). Breed rule held for both. Scores 281 and 298:
+  weak colts, release candidates once their visuals and height are recorded (first
+  reads 0.83 and 0.82 x 197, scale unchecked: no 197 shot within 3 h).
+
 ## Build phases
 
 0. Overlay spike (spike/overlay): done; checklist passed beside the windowed game 2026-12-02.
