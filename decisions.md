@@ -298,3 +298,10 @@
 **Reasoning:** Nick asked for the strip higher. Re-recording `pregnant` to add a worked-back `started_at` previously appended a duplicate row, because only forward moves (pending → pregnant → foal) counted as updates.
 
 ---
+## 2026-12-09 — Gene hunting (6e) reuses the stable evaluation
+
+**Decision:** A wild candidate is judged by adding it to the active horses and running the existing `Stable.evaluate` / `Stable.release` (gain = its loss there; missing alleles = its unique ones). Entries Nick makes (sex, breed, headgear, decision) go to a new `docs/data/wild_horses.csv` keyed by the export's hash prefix; the Wild tab finds candidates by their export file name so captured ones stay listed.
+
+**Reasoning:** One measure for "worth a slot" across Stable and Wild keeps verdicts comparable, and it is fast (~0.15 s) so no cache is needed. A CSV keeps the source of truth in docs/data like the other logs; keying by hash survives the rename when a candidate is captured.
+
+---

@@ -175,7 +175,7 @@ defmodule GorgonWeb.InboxLive do
         <li :for={n <- @shot.notes}>{n}</li>
       </ul>
 
-      <form phx-change="change" phx-submit="keep" class="mt-2 space-y-1">
+      <form id="review" phx-change="change" phx-submit="keep" class="mt-2 space-y-1">
         <div class="flex justify-between items-baseline">
           <span class="font-semibold">{@form["name"]}</span>
           <span class="text-xs opacity-60">

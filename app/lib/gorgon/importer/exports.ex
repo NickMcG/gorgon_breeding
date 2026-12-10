@@ -26,6 +26,11 @@ defmodule Gorgon.Importer.Exports do
     end
   end
 
+  @doc """
+  Imports one export. Options: `:archive_dir` (move `Genes_WildHorse.txt`
+  there after import), `:candidates` (treat every file as an uncaptured wild
+  horse, as for the archived `Genes_WildHorse_<UTC>.txt` copies).
+  """
   def import_file(path, opts \\ [], report \\ Report.new()) do
     name = Path.basename(path)
 
@@ -46,7 +51,7 @@ defmodule Gorgon.Importer.Exports do
         captured_at: mtime(path)
       }
 
-      if name == @wild_candidate_file,
+      if name == @wild_candidate_file or opts[:candidates] == true,
         do: import_candidate(entity, attrs, opts, report),
         else: import_named(entity, attrs, report)
     else
@@ -99,7 +104,11 @@ defmodule Gorgon.Importer.Exports do
         true ->
           name = "#{entity} candidate #{String.slice(attrs.content_hash, 0, 8)}"
           {:ok, horse} = Registry.upsert_horse(name, %{origin: "wild", status: "candidate"})
-          add(horse, attrs, report |> Report.count(:candidates_created))
+
+          report
+          |> Report.count(:candidates_created)
+          |> Report.info("new wild candidate #{name}: judged on the Wild tab")
+          |> then(&add(horse, attrs, &1))
       end
 
     case opts[:archive_dir] do

@@ -42,14 +42,15 @@ liveSocket.connect()
 
 // Inside the Tauri overlay shell (window.__TAURI__ is injected there):
 // show shell-only controls, and send [data-shell] clicks ("collapse",
-// "expand") to the shell. In a browser these elements act normally.
+// "expand"; data-path expands to that page) to the shell. In a browser these elements act normally.
 const tauri = window.__TAURI__
 if (tauri) document.documentElement.classList.add("in-shell")
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-shell]")
   if (!el || !tauri) return
   e.preventDefault()
-  tauri.core.invoke(el.dataset.shell).catch(err => console.error("shell:", err))
+  const args = el.dataset.path ? {path: el.dataset.path} : {}
+  tauri.core.invoke(el.dataset.shell, args).catch(err => console.error("shell:", err))
 })
 
 // expose liveSocket on window for web console debug logs and latency simulation:

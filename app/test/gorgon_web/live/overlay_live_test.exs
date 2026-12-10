@@ -151,4 +151,45 @@ defmodule GorgonWeb.OverlayLiveTest do
     assert html =~ ~s(data-shell="collapse")
     assert html =~ "shell-only"
   end
+
+  test "Wild: a new wild export is listed with a verdict, the card records sex and headgear, the strip badge opens Wild",
+       %{conn: conn, dir: dir} do
+    {:ok, _, html} = live(conn, ~p"/wild")
+    assert html =~ "Export a wild horse"
+
+    path = Path.join(dir, "Genes_WildHorse.txt")
+    File.write!(path, Fixtures.wild_export())
+    Gorgon.Importer.Exports.import_file(path, archive_dir: Path.join(dir, "archive"))
+    [e] = Gorgon.Overlay.Wild.list()
+
+    {:ok, _, html} = live(conn, ~p"/wild")
+    assert html =~ "To decide (1)"
+    assert html =~ ~r/capture|maybe|skip/
+
+    {:ok, view, html} = live(conn, ~p"/wild/#{e.id}")
+    assert html =~ "Wild horse #{e.id}"
+    assert html =~ "As a male"
+    assert html =~ "Missing"
+
+    html =
+      view
+      |> form("form", %{
+        f: %{sex: "female", breed: "", headgear: "antlers", notes: "near the lake"}
+      })
+      |> render_change()
+
+    refute html =~ "As a male"
+    assert File.read!(Path.join(dir, "wild_horses.csv")) =~ ",female,,antlers,open,,near the lake"
+
+    {:ok, _, html} = live(conn, ~p"/strip")
+    assert html =~ "1 wild"
+    assert html =~ ~s(data-path="/wild")
+
+    {:ok, view, _} = live(conn, ~p"/wild/#{e.id}")
+    view |> element("button", "Passed") |> render_click()
+    assert_patch(view, ~p"/wild")
+
+    {:ok, _, html} = live(conn, ~p"/strip")
+    refute html =~ " wild"
+  end
 end

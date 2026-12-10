@@ -228,3 +228,29 @@ Each step is usable on its own (in a browser before the shell exists).
 - Limits: unsigned (fine on this Mac); paths and code are fixed at build
   time, so rebuild after changes; if the app is force-killed, its server
   keeps running and the next launch reuses it.
+
+## 6e as built (2026-12-09)
+
+- Nick's choices: the verdict thresholds as proposed; a separate **Wild** tab;
+  the strip shows a `N wild` badge that expands straight to Wild; sex, breed
+  shown and headgear are entered on the card (breed prefilled with the
+  rule's guess).
+- `Gorgon.Engine.Hunt.evaluate/5` (pure) judges a genome as if it joined the
+  active horses, reusing `Stable.evaluate` (its `loss` there is the gain,
+  its `unique` the missing alleles) and `Stable.release` (the horse it would
+  replace when no slot is free). Sex unknown: judged both ways.
+  `Engine.hunt/2` adds the breed guess, predicted stats, and a 1,000-foal
+  `Plan.rank` of its best pair (chance to beat the best colt / filly).
+  About 0.15 s per candidate, so nothing is cached.
+- `Gorgon.Overlay.Wild`: candidates are found by their export's file name
+  (`Genes_WildHorse.txt` or the archived `Genes_WildHorse_<UTC>.txt`), so a
+  candidate later linked to a stable horse (same genome exported under its
+  name) still shows, as captured. Entries live in `docs/data/wild_horses.csv`
+  (`candidate,seen_at,sex,breed,horns,decision,captured_as,notes`), written
+  on the first edit.
+- `mix gorgon.import` re-imports `archive/wild_horses/` as candidates, so a
+  rebuilt database keeps them.
+- Shell: `expand` takes an optional page path (only plain `/page` paths
+  are accepted).
+- Not done: the Inbox does not yet prefill a captured horse's headgear from
+  its Wild entry.

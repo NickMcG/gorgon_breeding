@@ -140,14 +140,25 @@ fn collapse_window(window: &WebviewWindow, state: &ShellState) -> tauri::Result<
     window.show()
 }
 
-fn expand_window(window: &WebviewWindow, state: &ShellState) -> tauri::Result<()> {
+/// Expands to the page shown before collapsing, or to `path` when given.
+fn expand_window(
+    window: &WebviewWindow,
+    state: &ShellState,
+    path: Option<&str>,
+) -> tauri::Result<()> {
     let mut shell = state.lock().unwrap();
     let was_strip = shell.mode == Mode::Strip;
     shell.mode = Mode::Expanded;
     let back = shell.last_url.take();
     drop(shell);
     place_expanded(window)?;
-    if was_strip {
+    // Only a plain local page path ("/wild"), never a URL or "//host".
+    let path = path.filter(|p| {
+        p.starts_with('/') && !p.starts_with("//") && !p.contains(['@', '\\', ':'])
+    });
+    if let Some(url) = path.and_then(|p| page(window, p)) {
+        window.navigate(url)?;
+    } else if was_strip {
         if let Some(url) = back.or_else(|| page(window, "/")) {
             window.navigate(url)?;
         }
@@ -161,7 +172,7 @@ fn toggle(window: &WebviewWindow, state: &ShellState) -> tauri::Result<()> {
     if !window.is_visible()? {
         // A hidden window comes back as it was.
         match mode {
-            Mode::Expanded => expand_window(window, state),
+            Mode::Expanded => expand_window(window, state, None),
             Mode::Strip => {
                 place_strip(window)?;
                 window.show()
@@ -170,7 +181,7 @@ fn toggle(window: &WebviewWindow, state: &ShellState) -> tauri::Result<()> {
     } else if mode == Mode::Expanded {
         collapse_window(window, state)
     } else {
-        expand_window(window, state)
+        expand_window(window, state, None)
     }
 }
 
@@ -180,7 +191,7 @@ fn hide_or_show(window: &WebviewWindow, state: &ShellState) -> tauri::Result<()>
     } else {
         let mode = state.lock().unwrap().mode;
         match mode {
-            Mode::Expanded => expand_window(window, state),
+            Mode::Expanded => expand_window(window, state, None),
             Mode::Strip => {
                 place_strip(window)?;
                 window.show()
@@ -195,8 +206,12 @@ fn collapse(window: WebviewWindow, state: State<'_, ShellState>) -> Result<(), S
 }
 
 #[tauri::command]
-fn expand(window: WebviewWindow, state: State<'_, ShellState>) -> Result<(), String> {
-    expand_window(&window, &state).map_err(|e| e.to_string())
+fn expand(
+    window: WebviewWindow,
+    state: State<'_, ShellState>,
+    path: Option<String>,
+) -> Result<(), String> {
+    expand_window(&window, &state, path.as_deref()).map_err(|e| e.to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

@@ -216,26 +216,8 @@ defmodule Gorgon.Engine do
     breed = opts[:breed] || "Standardbred"
 
     with {:ok, t} <- target(breed) do
-      params = params(t.model)
-      ctx = Expect.context(profile, params, t.target, breed_orders(profile), priors(profile))
+      %{ctx: ctx, horses: horses, headgear: headgear} = stable_inputs(profile, t, breed)
       mares = opts[:mares] || Application.get_env(:gorgon, :stable_mares_per_round, 4)
-      layout = profile.layout()
-
-      headgear =
-        for c <- Application.get_env(:gorgon, :headgear_candidates, []),
-            {:ok, i} = Gorgon.Genetics.Layout.index_of_coord(layout, c),
-            do: {i, :recessive}
-
-      horses =
-        for h <- t.horses,
-            h.horse.sex in ["male", "female"],
-            do: %{
-              name: h.horse.name,
-              sex: h.horse.sex,
-              breed: h.observation && h.observation.breed_shown,
-              states: h.states,
-              score: if(h.observation && h.observation.breed_shown == breed, do: h.score)
-            }
 
       eval = Stable.evaluate(ctx, t.target, horses, mares: mares, headgear: headgear)
 
@@ -259,6 +241,129 @@ defmodule Gorgon.Engine do
        })}
     end
   end
+
+  # Shared by stable/1 and hunt/2: the fast-estimate context, the active
+  # horses with a sex and a genome, and the headgear candidate positions.
+  defp stable_inputs(profile, t, breed) do
+    params = params(t.model)
+
+    %{
+      params: params,
+      ctx: Expect.context(profile, params, t.target, breed_orders(profile), priors(profile)),
+      headgear: headgear_positions(profile),
+      horses:
+        for(
+          h <- t.horses,
+          h.horse.sex in ["male", "female"],
+          do: %{
+            name: h.horse.name,
+            sex: h.horse.sex,
+            breed: h.observation && h.observation.breed_shown,
+            states: h.states,
+            virility: h.observation && h.observation.virility,
+            score: if(h.observation && h.observation.breed_shown == breed, do: h.score)
+          }
+        )
+    }
+  end
+
+  @doc "Headgear candidate positions from config, as `[{index, :recessive}]`."
+  def headgear_positions(profile \\ @profile) do
+    for c <- Application.get_env(:gorgon, :headgear_candidates, []),
+        {:ok, i} = Gorgon.Genetics.Layout.index_of_coord(profile.layout(), c),
+        do: {i, :recessive}
+  end
+
+  @doc """
+  Gene hunting: how an uncaptured horse's genome (`states`) would serve the
+  program (`Gorgon.Engine.Hunt`), plus its likely breed and predicted stats.
+  Options: `:sex` (nil = judge both ways), `:breed` (the breed shown; default
+  the rule's guess), `:target` (default Standardbred), `:samples` (for the
+  chance its best foal beats the best colt or filly), `:exclude` (active
+  horse names to leave out, e.g. to judge a stable horse as if it were new).
+  """
+  def hunt(states, opts \\ []) do
+    profile = @profile
+    target_breed = opts[:target] || "Standardbred"
+
+    with {:ok, t} <- target(target_breed) do
+      inp = stable_inputs(profile, t, target_breed)
+      excluded = opts[:exclude] || []
+      inp = %{inp | horses: Enum.reject(inp.horses, &(&1.name in excluded))}
+
+      missing =
+        if excluded == [],
+          do: t.availability.missing,
+          else:
+            Target.availability(
+              profile,
+              inp.params,
+              t.target,
+              for(h <- inp.horses, do: {h.name, h.states})
+            ).missing
+
+      mares = Application.get_env(:gorgon, :stable_mares_per_round, 4)
+
+      counts =
+        Map.new(
+          profile.breeds(),
+          &{&1.name, Gorgon.Engine.BreedRule.switch_count(profile, states, &1)}
+        )
+
+      guess = Gorgon.Engine.BreedRule.classify_counts(profile, counts, breed_orders(profile))
+      breed = opts[:breed] || elem(guess, 0)
+      stats = StatModel.predict(profile, inp.params, states, breed)
+
+      result =
+        Gorgon.Engine.Hunt.evaluate(
+          inp.ctx,
+          t.target,
+          inp.horses,
+          %{states: states, sex: opts[:sex]},
+          mares: mares,
+          headgear: inp.headgear,
+          missing: missing,
+          free_slots: free_slots(pregnant_dam_ids()),
+          capture_gain: Application.get_env(:gorgon, :hunt_capture_gain, 5.0)
+        )
+
+      {:ok,
+       Map.merge(result, %{
+         target: t.target,
+         breed_guess: guess,
+         breed: breed,
+         stats: stats,
+         score: if(breed == target_breed, do: Target.score(stats)),
+         beats: beats(profile, inp, t, target_breed, states, result, opts)
+       })}
+    end
+  end
+
+  # The chance the candidate's best mating gives a target-breed foal that
+  # beats the best recorded colt / filly (Plan.rank on that one pair).
+  defp beats(profile, inp, t, breed, states, %{best: {_, partner}, sex: sex}, opts)
+       when is_binary(partner) do
+    other = Enum.find(inp.horses, &(&1.name == partner))
+    me = %{name: "(candidate)", states: states, virility: nil}
+    {sires, dams} = if sex == "male", do: {[me], [other]}, else: {[other], [me]}
+
+    best =
+      for h <- inp.horses, h.score, h.breed == breed, reduce: %{} do
+        acc -> Map.update(acc, h.sex, h.score, &max(&1, h.score))
+      end
+
+    [pair] =
+      Plan.rank(profile, inp.params, t.target, sires, dams,
+        samples: opts[:samples] || 1_000,
+        priors: priors(profile),
+        breed_orders: breed_orders(profile),
+        best: best
+      )
+
+    Map.take(pair, [:value, :p_breed, :mean_score, :p_better])
+  end
+
+  defp beats(_, _, _, _, _, _, _), do: nil
 
   # Name -> whether horse_stats.csv-style visuals (height, coat) are recorded.
   defp stats_recorded do

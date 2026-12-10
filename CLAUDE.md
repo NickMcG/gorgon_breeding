@@ -327,6 +327,20 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    code changes. Dev workflow (`mix phx.server` + `cargo tauri dev`) unchanged.
    Nick pinned the built app to the Dock (2026-12-09); the pin survived a rebuild
    (verified). Placeholder icon: 197's head (docs/icon.png, app/scripts/make_icon.swift).
-   Next: 6e gene hunting.
+   6e (2026-12-09): gene hunting. A `Genes_WildHorse.txt` export becomes a candidate
+   (as before) and a card on the **Wild** tab (`/wild`): verdict capture / maybe /
+   skip (Nick's thresholds: capture = brings a wanted allele no active horse carries,
+   or 08B2 R/x, or raises the round value by >= config `hunt_capture_gain` 5;
+   maybe = a rare wanted allele (one carrier, or none of its sex) or another headgear
+   candidate; else skip), round-value gain (both sexes until set), best mating and
+   the chance its foal beats the best colt/filly, the horse it would replace when no
+   slot is free, missing/rare/headgear alleles, `?` at missing positions, and its own
+   predicted stats. On the card Nick sets sex, breed shown (prefilled with the rule's
+   guess), headgear (not checked / none / horn / antlers + kind) and notes; saved to
+   docs/data/wild_horses.csv (key = first 8 of the export's hash), with Captured /
+   Passed. The strip shows `N wild` (open candidates); clicking it expands to Wild.
+   Archived wild exports are re-imported as candidates by `mix gorgon.import`.
+   Calibration (2026-12-09, each stable horse judged as if new): Bl Male, 02B1 and
+   St Female capture (1 missing allele each), Cl Female maybe; colts 226-228 skip.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

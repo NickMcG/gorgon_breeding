@@ -41,6 +41,10 @@ config :gorgon,
   headgear_candidates: ["08B2", "12H4", "12I1", "12I2", "12J3"],
   # Mares bred per round when judging what a horse is worth to the stable.
   stable_mares_per_round: 4,
+  # Gene hunting: a wild horse that raises the round value by at least this
+  # much is a "capture" (Nick, 2026-12-09; bred horses judged as new gain
+  # 67-217, wild ones 0).
+  hunt_capture_gain: 5.0,
   # Mating success base by first date it applied (see Gorgon.Engine.Mating):
   # 42 on 2026-12-04, 52 on 2026-12-09 (+10; husbandry skill +1 of it at most).
   mating_success_base: [{"2026-12-04", 42}, {"2026-12-09", 52}],

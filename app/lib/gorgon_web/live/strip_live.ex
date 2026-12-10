@@ -1,8 +1,9 @@
 defmodule GorgonWeb.StripLive do
   @moduledoc """
   The collapsed overlay: a narrow strip (about 72 pt wide) with free slots,
-  the next timer, matings needing a result, and the inbox count. Clicking it
-  expands the window (in the Tauri shell) or opens Now (in a browser).
+  the next timer, matings needing a result, the inbox count and wild horses
+  to decide. Clicking it expands the window (in the Tauri shell) or opens
+  Now (in a browser); the wild badge expands straight to the Wild tab.
   """
   use GorgonWeb, :live_view
 
@@ -10,7 +11,7 @@ defmodule GorgonWeb.StripLive do
 
   alias Gorgon.Engine.Timers
   alias Gorgon.Overlay
-  alias Gorgon.Overlay.Inbox
+  alias Gorgon.Overlay.{Inbox, Wild}
 
   @tick 30_000
 
@@ -26,7 +27,13 @@ defmodule GorgonWeb.StripLive do
 
   defp load(socket) do
     status = Overlay.status()
-    assign(socket, status: status, timer: Overlay.next_timer(status), inbox: Inbox.count())
+
+    assign(socket,
+      status: status,
+      timer: Overlay.next_timer(status),
+      inbox: Inbox.count(),
+      wild: Wild.open_count()
+    )
   end
 
   @impl true
@@ -35,35 +42,48 @@ defmodule GorgonWeb.StripLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <a
-      href={~p"/"}
-      data-shell="expand"
-      title="Expand (Ctrl+Option+B)"
-      class="flex flex-col items-center gap-2 py-2 px-1 h-screen text-center text-xs select-none cursor-pointer hover:bg-base-200"
-    >
-      <div>
-        <div class="text-lg font-semibold leading-none">{@status.slots}</div>
-        <div class="opacity-60">{if @status.slots == 1, do: "slot", else: "slots"}</div>
-      </div>
-
-      <div :if={@timer.next} class="border-t border-base-content/10 pt-2 w-full">
-        <div class="font-semibold">{Timers.left(@timer.next.at, @status.now)}</div>
-        <div class="opacity-60 leading-tight">{@timer.next.what}</div>
-        <div class="opacity-60 leading-tight">{short(@timer.next.who)}</div>
-      </div>
-
-      <div
-        :if={@timer.attention > 0}
-        class="badge badge-sm badge-warning"
-        title="Matings needing a result"
+    <div class="flex flex-col h-screen text-center text-xs select-none">
+      <a
+        href={~p"/"}
+        data-shell="expand"
+        title="Expand (Ctrl+Option+B)"
+        class="flex-1 flex flex-col items-center gap-2 py-2 px-1 cursor-pointer hover:bg-base-200"
       >
-        {@timer.attention} !
-      </div>
+        <div>
+          <div class="text-lg font-semibold leading-none">{@status.slots}</div>
+          <div class="opacity-60">{if @status.slots == 1, do: "slot", else: "slots"}</div>
+        </div>
 
-      <div :if={@inbox > 0} class="badge badge-sm badge-info" title="Inbox items">
-        {@inbox} in
-      </div>
-    </a>
+        <div :if={@timer.next} class="border-t border-base-content/10 pt-2 w-full">
+          <div class="font-semibold">{Timers.left(@timer.next.at, @status.now)}</div>
+          <div class="opacity-60 leading-tight">{@timer.next.what}</div>
+          <div class="opacity-60 leading-tight">{short(@timer.next.who)}</div>
+        </div>
+
+        <div
+          :if={@timer.attention > 0}
+          class="badge badge-sm badge-warning"
+          title="Matings needing a result"
+        >
+          {@timer.attention} !
+        </div>
+
+        <div :if={@inbox > 0} class="badge badge-sm badge-info" title="Inbox items">
+          {@inbox} in
+        </div>
+      </a>
+
+      <a
+        :if={@wild > 0}
+        href={~p"/wild"}
+        data-shell="expand"
+        data-path="/wild"
+        title="Wild horses to decide"
+        class="badge badge-sm badge-success mx-auto mb-2 cursor-pointer"
+      >
+        {@wild} wild
+      </a>
+    </div>
     """
   end
 end

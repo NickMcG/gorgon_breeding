@@ -6,6 +6,19 @@ defmodule Gorgon.Fixtures do
 
   def path(rel \\ ""), do: Path.expand("../fixtures/#{rel}", __DIR__)
   def exports_dir, do: path("exports")
+
+  @doc """
+  An uncaptured wild horse export (as the game writes Genes_WildHorse.txt):
+  Wild Horse Cl Female's genome with chromosome 1 changed, so it matches no
+  stable horse.
+  """
+  def wild_export do
+    path("exports/Genes_WildHorseClFemale.txt")
+    |> File.read!()
+    |> String.replace("Entity=Wild Horse Cl Female", "Entity=Wild Horse")
+    |> String.replace(~r/^01=( *)DDDD/m, "01=\\1RRRR")
+  end
+
   def tracking_dir, do: path("tracking")
   def stats_csv, do: path("horse_stats.csv")
   def matings_csv, do: path("matings.csv")

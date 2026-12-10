@@ -18,7 +18,8 @@ defmodule Mix.Tasks.Gorgon.Import do
   `--archive-wild` moves an uncaptured wild horse export
   (`Genes_WildHorse.txt`) into the repo's gitignored `archive/wild_horses/`
   after it is imported, so the game can export the next one. Without it the
-  Reports folder is never modified.
+  Reports folder is never modified. Archived wild exports are always
+  re-imported as candidates (gene hunting), so a rebuilt database keeps them.
   """
   use Mix.Task
 
@@ -53,7 +54,8 @@ defmodule Mix.Tasks.Gorgon.Import do
       tracking: want.("tracking") && (opts[:tracking] || docs),
       stats: want.("stats") && (opts[:stats] || Path.join(docs, "horse_stats.csv")),
       matings: want.("matings") && (opts[:matings] || Path.join(docs, "matings.csv")),
-      archive_dir: opts[:archive_wild] && Application.fetch_env!(:gorgon, :wild_archive_dir)
+      archive_dir: opts[:archive_wild] && Application.fetch_env!(:gorgon, :wild_archive_dir),
+      wild_archive: want.("exports") && Application.fetch_env!(:gorgon, :wild_archive_dir)
     ]
 
     import_opts = Enum.map(import_opts, fn {k, v} -> {k, v || nil} end)
