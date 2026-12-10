@@ -340,6 +340,11 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    docs/data/wild_horses.csv (key = first 8 of the export's hash), with Captured /
    Passed. The strip shows `N wild` (open candidates); clicking it expands to Wild.
    Archived wild exports are re-imported as candidates by `mix gorgon.import`.
+   The export file is archived on import whatever the decision. Capture order: capture,
+   **rename in game** (a captured horse is called "Wild Horse"), then export genes (the
+   named export links to the candidate by genome), then the screenshot. An export
+   before renaming is named Genes_WildHorse.txt again and is skipped as a duplicate
+   candidate. Headgear of a captured horse is recorded from its screenshots.
    Calibration (2026-12-09, each stable horse judged as if new): Bl Male, 02B1 and
    St Female capture (1 missing allele each), Cl Female maybe; colts 226-228 skip.
 
