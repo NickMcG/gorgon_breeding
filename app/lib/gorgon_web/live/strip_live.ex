@@ -52,6 +52,18 @@ defmodule GorgonWeb.StripLive do
         <div>
           <div class="text-lg font-semibold leading-none">{@status.slots}</div>
           <div class="opacity-60">{if @status.slots == 1, do: "slot", else: "slots"}</div>
+          <div
+            class={[
+              "leading-tight",
+              if(@status.open_matings >= @status.max_open_matings,
+                do: "text-warning",
+                else: "opacity-60"
+              )
+            ]}
+            title="Open matings and pregnancies / game cap"
+          >
+            {@status.open_matings}/{@status.max_open_matings} bred
+          </div>
         </div>
 
         <div :if={@timer.next} class="border-t border-base-content/10 pt-2 w-full">

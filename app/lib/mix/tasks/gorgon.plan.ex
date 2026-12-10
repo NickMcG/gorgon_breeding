@@ -21,7 +21,9 @@ defmodule Mix.Tasks.Gorgon.Plan do
   foal is expected to improve the best mating available next round (each
   simulated foal paired with every stable horse of the other sex; `--foals`
   per pair, default 100). It also suggests this round's matings: one per
-  available mare, best first, as many as there are free stable slots.
+  available mare, best first, as many as can start: limited by free stable
+  slots and by the game's cap on open matings plus pregnancies (config
+  `max_open_matings`).
   """
   use Mix.Task
 
@@ -87,6 +89,8 @@ defmodule Mix.Tasks.Gorgon.Plan do
       do: info("  pregnant or mating (left out): #{Enum.join(r.pregnant, ", ")}")
 
     info("  free stable slots for new foals: #{r.slots}")
+
+    info("  open matings and pregnancies: #{r.open_matings} of #{r.max_open_matings} (game cap)")
     info("")
 
     if r[:round], do: print_ahead(r, top), else: print_table(r, top, total)
@@ -120,12 +124,13 @@ defmodule Mix.Tasks.Gorgon.Plan do
     info("")
 
     info(
-      "Suggested this round (one per mare, best first, up to #{r.slots} free slots; " <>
+      "Suggested this round (one per mare, best first, up to #{r.starts}: free slots and " <>
+        "room under the open-mating cap; " <>
         "sires within the ± noise count as ties, won by the better next foal):"
     )
 
     if r.round == [] do
-      info("  none: no free slot or no available mare")
+      info("  none: no free slot, at the open-mating cap, or no available mare")
     end
 
     for p <- r.round do

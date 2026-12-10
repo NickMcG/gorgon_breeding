@@ -56,6 +56,8 @@ defmodule Gorgon.Overlay do
     t = Timers.status(rows, now)
     active = length(Registry.list_horses(status: "active"))
     busy = Enum.count(t.open, &(&1.dam != nil))
+    slots = Engine.free_slots(List.duplicate(nil, busy))
+    cap = Engine.max_open_matings()
 
     %{
       now: now,
@@ -63,7 +65,11 @@ defmodule Gorgon.Overlay do
       ready: t.ready,
       horses: active,
       busy: busy,
-      slots: Engine.free_slots(List.duplicate(nil, busy))
+      slots: slots,
+      # The game's cap on open mating attempts plus pregnancies.
+      open_matings: length(t.open),
+      max_open_matings: cap,
+      starts: slots |> min(cap - length(t.open)) |> max(0)
     }
   end
 

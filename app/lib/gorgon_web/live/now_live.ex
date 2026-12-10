@@ -70,7 +70,7 @@ defmodule GorgonWeb.NowLive do
 
   defp suggestions(%{result: r}, status) do
     busy = MapSet.new(status.open, & &1.dam)
-    Enum.reject(r.round, &MapSet.member?(busy, &1.dam))
+    r.round |> Enum.reject(&MapSet.member?(busy, &1.dam)) |> Enum.take(status.starts)
   end
 
   @impl true
@@ -80,7 +80,12 @@ defmodule GorgonWeb.NowLive do
     ~H"""
     <Layouts.app flash={@flash} active={:now}>
       <div class="flex justify-between items-baseline">
-        <span class="font-semibold">{plural(@status.slots, "free slot")}</span>
+        <span class="font-semibold">
+          {plural(@status.slots, "free slot")} ·
+          <span class={@status.open_matings >= @status.max_open_matings && "text-warning"}>
+            {@status.open_matings}/{@status.max_open_matings} open matings
+          </span>
+        </span>
         <span class="opacity-60">{@status.horses} horses, {@status.busy} mares busy · {clock(
           @status.now
         )}</span>
@@ -156,7 +161,16 @@ defmodule GorgonWeb.NowLive do
         <p :if={@plan == nil} class="opacity-60">Plan not running (start with mix phx.server).</p>
         <p :if={@plan && @plan.result == nil} class="opacity-60">Computing the plan (about 90 s)…</p>
         <p :if={@plan && @plan.result && @suggested == []} class="opacity-60">
-          No suggestion: no free slot or no free mare.
+          {cond do
+            @status.open_matings >= @status.max_open_matings ->
+              "No suggestion: at the game's cap of #{@status.max_open_matings} open matings and pregnancies."
+
+            @status.slots <= 0 ->
+              "No suggestion: no free slot."
+
+            true ->
+              "No suggestion: no free mare."
+          end}
         </p>
         <div :for={p <- Enum.take(@suggested, 3)} class="card-row">
           <div class="flex justify-between">

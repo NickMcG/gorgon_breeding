@@ -114,6 +114,10 @@ export of a horse only fills `?` positions; known positions never change.
 - Stable (Nick, 2026-12-07): 24 slots; 3 hold non-breedable animals (2 combat pets,
   1 mount: a non-breedable Standardbred, stats 73/69/100+/100+/100+/53/83). Slots
   can be added rarely and permanently. 4 free on 2026-12-07.
+- Open-mating cap (Nick, 2026-12-10): at most 5 mating attempts plus pregnancies open
+  at once (6 after 9 more Animal Husbandry levels); config `max_open_matings`. Matings
+  that can start = min(free slots, cap - open); the planner, Now page and strip use it.
+  227 x 199 on 2026-12-10: chances shown matched the formula (74.25 / 59.50).
 - Matings can fail: 197 x 199 and 226 x 201 produced no foal on 2026-12-04 (the
   draw is random). Failures before that date were not recorded.
 

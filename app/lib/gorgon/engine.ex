@@ -165,7 +165,19 @@ defmodule Gorgon.Engine do
         best: Map.new(best, fn {sex, {score, _}} -> {sex, score} end)
       ]
 
-      base = %{best: best, pregnant: Enum.map(busy, & &1.name), slots: free_slots(busy)}
+      slots = free_slots(busy)
+      cap = max_open_matings()
+      n_open = length(pregnant)
+
+      base = %{
+        best: best,
+        pregnant: Enum.map(busy, & &1.name),
+        slots: slots,
+        open_matings: n_open,
+        max_open_matings: cap,
+        # Matings that can start now: a free slot and room under the cap each.
+        starts: slots |> min(cap - n_open) |> max(0)
+      }
 
       if opts[:ahead] do
         # Partners next round: every stable horse of each sex (pregnant mares
@@ -184,7 +196,7 @@ defmodule Gorgon.Engine do
             females,
             rank_opts
             |> Keyword.put(:foals, opts[:foals])
-            |> Keyword.put(:mares_per_round, max(base.slots, 1))
+            |> Keyword.put(:mares_per_round, max(min(base.slots, cap), 1))
           )
 
         {:ok,
@@ -196,7 +208,7 @@ defmodule Gorgon.Engine do
            mares_per_round: la.mares_per_round,
            mare_best: la.mare_best,
            foals: la.foals,
-           round: Lookahead.round(la.pairs, base.slots)
+           round: Lookahead.round(la.pairs, base.starts)
          })}
       else
         pairs = Plan.rank(profile, params(t.model), t.target, sires, dams, rank_opts)
@@ -383,6 +395,9 @@ defmodule Gorgon.Engine do
     active = length(Registry.list_horses(status: "active"))
     total - reserved - active - length(pregnant)
   end
+
+  @doc "The game's cap on mating attempts plus pregnancies open at once."
+  def max_open_matings, do: Application.get_env(:gorgon, :max_open_matings, 5)
 
   defp pregnant_dam_ids do
     Repo.all(

@@ -192,4 +192,23 @@ defmodule GorgonWeb.OverlayLiveTest do
     {:ok, _, html} = live(conn, ~p"/strip")
     refute html =~ " wild"
   end
+
+  test "the game's cap on open matings: shown on Now and the strip, and no suggestion at the cap",
+       %{conn: conn} do
+    previous = Application.get_env(:gorgon, :max_open_matings)
+    on_exit(fn -> Application.put_env(:gorgon, :max_open_matings, previous) end)
+
+    # The fixture log has one open pregnancy.
+    assert %{open_matings: 1, max_open_matings: 5} = s = Gorgon.Overlay.status()
+    assert s.starts == min(s.slots, 4) |> max(0)
+
+    Application.put_env(:gorgon, :max_open_matings, 1)
+    assert Gorgon.Overlay.status().starts == 0
+
+    {:ok, _, html} = live(conn, ~p"/")
+    assert html =~ "1/1 open matings"
+
+    {:ok, _, html} = live(conn, ~p"/strip")
+    assert html =~ "1/1 bred"
+  end
 end

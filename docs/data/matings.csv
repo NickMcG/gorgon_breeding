@@ -32,3 +32,4 @@ date,sire,dam,result,success_chance,male_chance,foal,notes,started_at
 2026-12-09,Baby Horse 227,Baby Horse 207,checked,69.25,69.50,,read 2026-12-09 to test the 226 x 207 mismatch,
 2026-12-09,Baby Horse 228,Baby Horse 207,checked,75.25,80.00,,read 2026-12-09 to test the 226 x 207 mismatch,
 2026-12-09,Baby Horse 227,Baby Horse 199,none,,,,,2026-12-09 20:42
+2026-12-10,Baby Horse 227,Baby Horse 199,pending,74.25,59.50,,"chances shown in game matched the app (Nick, 2026-12-10)",2026-12-10 07:26

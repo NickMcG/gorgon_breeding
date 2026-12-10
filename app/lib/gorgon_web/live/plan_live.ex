@@ -56,7 +56,9 @@ defmodule GorgonWeb.PlanLive do
         </div>
 
         <section>
-          <h2 class="section">Suggested this round ({@plan.result.slots} free slots)</h2>
+          <h2 class="section">
+            Suggested this round ({@plan.result.starts} can start: {@plan.result.slots} free slots, {@plan.result.open_matings}/{@plan.result.max_open_matings} open matings)
+          </h2>
           <p :if={@plan.result.round == []} class="opacity-60">
             None: no free slot or no available mare.
           </p>
