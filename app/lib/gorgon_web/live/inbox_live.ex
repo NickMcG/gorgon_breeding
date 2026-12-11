@@ -48,6 +48,7 @@ defmodule GorgonWeb.InboxLive do
     assign(socket,
       pending: Inbox.pending(),
       missing: Inbox.missing_stats(),
+      no_genes: Inbox.missing_genes(),
       log: Watcher.log()
     )
   end
@@ -131,6 +132,15 @@ defmodule GorgonWeb.InboxLive do
             </div>
           </div>
         </.link>
+      </section>
+
+      <section :if={@no_genes != []}>
+        <h2 class="section">No genes yet ({length(@no_genes)})</h2>
+        <p class="opacity-60 text-xs">
+          Export their genes in game (Genes button in the stable). Until then the plan,
+          Stable and release suggestions leave them out.
+        </p>
+        <div :for={n <- @no_genes}><.horse name={n} /></div>
       </section>
 
       <section :if={@missing != []}>

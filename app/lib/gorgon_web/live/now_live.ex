@@ -318,6 +318,9 @@ defmodule GorgonWeb.NowLive do
               Release…
             </button>
           </div>
+          <div :if={@release.no_genome != []} class="text-xs text-warning mt-1">
+            Not ranked (no genes exported): {Enum.map_join(@release.no_genome, ", ", &short/1)}. Export their genes to include them.
+          </div>
           <div :if={@release.short > 0} class="text-xs text-warning mt-1">
             {@release.short} more would cost the last carrier of a wanted allele or headgear candidate; see the Stable tab.
           </div>
