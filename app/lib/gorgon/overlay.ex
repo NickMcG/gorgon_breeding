@@ -74,6 +74,31 @@ defmodule Gorgon.Overlay do
   end
 
   @doc """
+  Why `name` can't mate right now, or nil: `%{doing, until, ready}` where
+  `doing` is `{:mating, partner}` (in a mating until `until`) or
+  `:recovering`, and `ready` is when it can mate again (nil when unknown).
+  """
+  def busy(name, %{open: open, ready: ready, now: now}) do
+    mating =
+      Enum.find(open, fn m ->
+        m.stage == :mating and name in [m.sire, m.dam] and
+          (m.until == nil or NaiveDateTime.after?(m.until, now))
+      end)
+
+    cond do
+      mating ->
+        partner = if mating.sire == name, do: mating.dam, else: mating.sire
+        %{doing: {:mating, partner}, until: mating.until, ready: ready[name]}
+
+      ready[name] ->
+        %{doing: :recovering, until: ready[name], ready: ready[name]}
+
+      true ->
+        nil
+    end
+  end
+
+  @doc """
   For the collapsed strip: the soonest upcoming timer
   (`%{what, who, at}`: a mating ending, a foal due, a horse ready) and how
   many open matings need a result now (mating ended or foal due).

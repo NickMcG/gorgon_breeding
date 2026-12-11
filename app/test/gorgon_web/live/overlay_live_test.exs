@@ -432,4 +432,56 @@ defmodule GorgonWeb.OverlayLiveTest do
     assert html =~ "Fold-in: Baby Horse 197"
     assert html =~ ~r/Alleles to fold in|nothing to fold in/
   end
+
+  test "Now: a suggested pair with a horse still mating or recovering is flagged", %{
+    conn: conn,
+    dir: dir
+  } do
+    alias Gorgon.Overlay
+
+    # 188 started a mating with 207 an hour ago (busy 3 h 24 min, then
+    # recovering 2 h 38 min); 201 failed a mating 2 hours ago (recovering).
+    now = Overlay.now() |> Map.put(:second, 0)
+    hour_ago = NaiveDateTime.add(now, -1, :hour)
+    two_ago = NaiveDateTime.add(now, -2, :hour)
+
+    File.write!(
+      Path.join(dir, "matings.csv"),
+      File.read!(Path.join(dir, "matings.csv")) <>
+        "#{NaiveDateTime.to_date(hour_ago)},Baby Horse 188,Baby Horse 207,pending,,,,,#{stamp(hour_ago)}\n" <>
+        "#{NaiveDateTime.to_date(two_ago)},Baby Horse 197,Baby Horse 201,none,,,,,#{stamp(two_ago)}\n"
+    )
+
+    Gorgon.Importer.run(matings: Path.join(dir, "matings.csv"))
+    status = Overlay.status()
+
+    assert %{doing: {:mating, "Baby Horse 207"}, ready: ready} =
+             Overlay.busy("Baby Horse 188", status)
+
+    assert NaiveDateTime.diff(ready, hour_ago, :minute) == 204 + 158
+    assert %{doing: :recovering} = Overlay.busy("Baby Horse 201", status)
+    assert Overlay.busy("Baby Horse 1267", status) == nil
+
+    plan = %{
+      round: [
+        %{sire: "Baby Horse 188", dam: "Baby Horse 201", gain: 3.0, value: 200.0, mating: nil}
+      ],
+      round_if_room: []
+    }
+
+    {:ok, view, _} = live(conn, ~p"/")
+
+    send(
+      view.pid,
+      {:plan, %{result: plan, computed_at: Overlay.now(), running: false, error: nil}}
+    )
+
+    html = render(view)
+    assert html =~ "⚠ 188 busy: mating with 207 for 2h 2"
+    assert html =~ "can mate again at"
+    assert html =~ "⚠ 201 recovering: can mate again at"
+
+    assert html =~
+             "188 is still mating with 207. 201 is still recovering. Start 188 × 201 anyway?"
+  end
 end
