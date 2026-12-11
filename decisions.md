@@ -351,3 +351,11 @@
 **Update (same day):** The rebuilt app still lost the window. With the window lost, it was idle (not hung) and still existed, at x = 2656 on the right-hand external display. On the Retina laptop it belonged at 1328 points. Cause: windows were placed in physical pixels. Growing the strip at the laptop's right edge put most of it on the non-Retina external display. The position was then converted with that display's scale of 1, not 2. Fix: place both modes in logical points, converting each display's work area with its own scale, and move the window before resizing it. Running the commands off the main thread is kept (harmless).
 
 ---
+
+## 2026-12-11 — Success base back to 42 after the moon phase changed
+
+**Decision:** Added `{"2026-12-11", 42}` to config `mating_success_base` and recorded the 197 x 02B1 reading (72.75) as a `checked` row in matings.csv.
+
+**Reasoning:** The reading matches the base-42 formula exactly (85 + 38) / 4 + 42, so the 12-09 +10 is gone. Its timing (42 at moon age ~24.8 days, 52 at ~0.3-0.9, 42 at ~2.3) supports Nick's moon hypothesis: a new-moon bonus rather than a lasting change. The base stays a dated config list until the phase boundaries are known; then it could be computed from the moon age.
+
+---

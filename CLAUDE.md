@@ -106,7 +106,12 @@ export of a horse only fills `?` positions; known positions never change.
   the real-world moon phase, which the game uses for other things (e.g. mutation
   chance). 12-04 was a waning crescent, 12-09 a new moon (computed). Test: re-read
   223 x 207 (63.50 on 12-09) at other phases; a drift back toward 53.50 supports
-  it. The base is config `mating_success_base` (dated entries). A male floor at
+  it. The base is config `mating_success_base` (dated entries).
+  2026-12-11 (Nick, after the in-game moon phase changed): 197 x 02B1 read 72.75, the
+  base-42 value exactly (base 52 said 82.75), so the +10 is gone. Moon age (computed):
+  12-04 ~24.8 days (42), 12-09 ~0.3 and 12-10 07:26 ~0.9 (52), 12-11 ~2.3 (42). This
+  supports the moon hypothesis: the bonus looks tied to the new-moon phase only, not
+  scaled by phase. Still unverified: when exactly the bonus starts and ends. A male floor at
   20 and a success cap are untested.
 - Timing (Nick, 2026-12-07, unmodified values read in game): a mating takes 3 h 24 min
   (stallion and mare both busy); gestation 3 days; recovery 2 h 38 min (a stallion

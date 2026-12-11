@@ -52,8 +52,9 @@ config :gorgon,
   # are scarce).
   keep_horses: ["Baby Horse 207"],
   # Mating success base by first date it applied (see Gorgon.Engine.Mating):
-  # 42 on 2026-12-04, 52 on 2026-12-09 (+10; husbandry skill +1 of it at most).
-  mating_success_base: [{"2026-12-04", 42}, {"2026-12-09", 52}],
+  # 42 on 2026-12-04, 52 on 2026-12-09 (+10; husbandry skill +1 of it at most),
+  # 42 again on 2026-12-11 (moon age ~2.3 days; 12-09/12-10 readings at ~0.3-0.9).
+  mating_success_base: [{"2026-12-04", 42}, {"2026-12-09", 52}, {"2026-12-11", 42}],
   ecto_repos: [Gorgon.Repo],
   generators: [timestamp_type: :utc_datetime]
 
