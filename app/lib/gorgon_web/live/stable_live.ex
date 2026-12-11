@@ -18,8 +18,13 @@ defmodule GorgonWeb.StableLive do
 
   defp load(socket) do
     case Engine.stable() do
-      {:ok, r} -> socket |> assign(stable: r, error: nil) |> load_picks()
-      {:error, e} -> assign(socket, stable: nil, error: inspect(e))
+      {:ok, r} ->
+        socket
+        |> assign(stable: r, error: nil, no_genes: Gorgon.Overlay.Inbox.missing_genes())
+        |> load_picks()
+
+      {:error, e} ->
+        assign(socket, stable: nil, error: inspect(e), no_genes: [])
     end
   end
 
@@ -59,6 +64,9 @@ defmodule GorgonWeb.StableLive do
       <p :if={@error} class="text-error">Cannot evaluate: {@error}</p>
 
       <div :if={@stable} class="space-y-3">
+        <div :if={@no_genes != []} class="card-row text-xs text-warning">
+          Not evaluated (no genes exported): {Enum.map_join(@no_genes, ", ", &short/1)}. Export their genes in game to rank them.
+        </div>
         <div class="flex justify-between text-xs opacity-60">
           <span>{length(@stable.rows)} horses · {@stable.slots} free slots</span>
           <span>round value {num(@stable.round_value)} ({@stable.mares} best mares)</span>
@@ -103,6 +111,9 @@ defmodule GorgonWeb.StableLive do
               >
                 Release…
               </button>
+            </div>
+            <div :if={@picks.no_genome != []} class="text-xs text-warning mt-1">
+              Not ranked (no genes exported): {Enum.map_join(@picks.no_genome, ", ", &short/1)}. Export their genes to include them.
             </div>
             <div :if={@picks.short > 0} class="text-xs text-warning mt-1">
               {@picks.short} more would cost the last carrier of a wanted allele or headgear candidate

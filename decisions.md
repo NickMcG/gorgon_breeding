@@ -326,3 +326,10 @@
 **Reasoning:** The design requires a cull recommendation whenever a foal needs a slot that is not there. Reusing the Stable page's greedy release keeps one definition of "worth a slot". Without the keep list the first pick was 207 (loss 0, weakest best mating), which contradicts Nick's standing decision, so it is protected explicitly rather than by changing the ranking.
 
 ---
+## 2026-12-11 — Confirmations drawn in the page, not window.confirm
+
+**Decision:** Buttons with `data-confirm` now ask in an in-page `<dialog>` (app.js, capture-phase click listener that runs before phoenix_html) and replay the click on Confirm.
+
+**Reasoning:** The Tauri shell's macOS webview (wry 0.58.2) implements no JavaScript confirm panel, so `window.confirm` returned false at once and every confirmed button (Activate refit, Release…) silently did nothing in the app while working in a browser. An in-page dialog behaves the same in both, with no template changes and no extra Tauri plugin.
+
+---

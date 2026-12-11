@@ -17,6 +17,50 @@
 // If you have dependencies that try to import CSS, esbuild will generate a separate `app.css` file.
 // To load it, simply add a second `<link>` to your `root.html.heex` file.
 
+// Confirmations ([data-confirm]) drawn in the page. The Tauri shell's
+// webview (wry on macOS) has no window.confirm dialog: confirm() returns
+// false at once, so buttons with data-confirm did nothing there
+// (2026-12-11). This capture-phase listener runs before phoenix_html's, asks
+// in a <dialog>, and on Confirm replays the click with the attribute removed
+// for that one click.
+function askConfirm(message) {
+  return new Promise(resolve => {
+    const dialog = document.createElement("dialog")
+    dialog.className = "modal"
+    dialog.innerHTML = `
+      <div class="modal-box p-4">
+        <p class="text-sm whitespace-pre-line"></p>
+        <div class="modal-action mt-3">
+          <button type="button" class="btn btn-sm" data-answer="no">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary" data-answer="yes">Confirm</button>
+        </div>
+      </div>`
+    dialog.querySelector("p").textContent = message
+    let answer = false
+    dialog.addEventListener("click", e => {
+      const b = e.target.closest("[data-answer]")
+      if (b) { answer = b.dataset.answer === "yes"; dialog.close() }
+    })
+    dialog.addEventListener("close", () => { dialog.remove(); resolve(answer) })
+    document.body.appendChild(dialog)
+    dialog.showModal()
+    dialog.querySelector("[data-answer=yes]").focus()
+  })
+}
+
+window.addEventListener("click", e => {
+  const el = e.target.closest && e.target.closest("[data-confirm]")
+  if (!el) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  const message = el.getAttribute("data-confirm")
+  askConfirm(message).then(ok => {
+    if (!ok || !el.isConnected) return
+    el.removeAttribute("data-confirm")
+    try { el.click() } finally { el.setAttribute("data-confirm", message) }
+  })
+}, true)
+
 // Include phoenix_html to handle method=PUT/DELETE in forms and buttons.
 import "phoenix_html"
 // Establish Phoenix Socket and LiveView configuration.

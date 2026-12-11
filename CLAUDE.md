@@ -384,7 +384,10 @@ from `main`. Branch names below are historical.
    bias), **Activate refit** buttons (save + activate; Nick's click only), saved
    inactive fits with Activate. The Now page shows a notice while a refit differs from
    the active fit. 2026-12-10: refit on 24 horses (adds 229, 230) out-of-sample 3.79
-   (fit #6: 3.92 on 22); weights move < 0.03, Standardbred bases < 0.5.
+   (fit #6: 3.92 on 22); weights move < 0.03, Standardbred bases < 0.5. Saved and activated by
+   Nick from the Model page on 2026-12-11 as fit #7 (25 horses, out-of-sample 3.79).
+   Confirm buttons (2026-12-11): the Tauri webview has no window.confirm (wry 0.58.2), so
+   data-confirm buttons silently did nothing in the app; app.js now draws its own dialog.
    Calibration (2026-12-09, each stable horse judged as if new): Bl Male, 02B1 and
    St Female capture (1 missing allele each), Cl Female maybe; colts 226-228 skip.
 

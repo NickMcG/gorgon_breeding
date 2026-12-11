@@ -43,6 +43,20 @@ defmodule Gorgon.Overlay.Inbox do
     )
   end
 
+  @doc """
+  Active horses with no genome: the stable's rankings (Stable, release
+  suggestions, plan) cannot include them until their genes are exported.
+  """
+  def missing_genes do
+    Repo.all(
+      from h in Horse,
+        where: h.status == "active",
+        where: fragment("NOT EXISTS (SELECT 1 FROM genomes g WHERE g.horse_id = ?)", h.id),
+        order_by: h.name,
+        select: h.name
+    )
+  end
+
   @doc "Active horses with a genome but no recorded stats (no row, or a row with every stat blank)."
   def missing_stats do
     Repo.all(

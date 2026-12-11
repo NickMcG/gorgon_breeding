@@ -368,4 +368,30 @@ defmodule GorgonWeb.OverlayLiveTest do
     # Clicking the same number again closes the list.
     refute view |> element("button[phx-value-n='3']") |> render_click() =~ "Best 3 to release"
   end
+
+  test "a horse without a genome is named on Stable and in the Inbox, not silently skipped",
+       %{conn: conn, dir: dir} do
+    # A recorded horse whose genes were never exported.
+    File.write!(
+      Path.join(dir, "horse_stats.csv"),
+      File.read!(Path.join(dir, "horse_stats.csv")) <>
+        "Baby Horse 231,male,Standardbred,Baby Horse 197,Baby Horse 199,36,31,33,61,50,8,40,active,,,,,,,,\n"
+    )
+
+    Gorgon.Importer.Stats.import_file(
+      Path.join(dir, "horse_stats.csv"),
+      Gorgon.Importer.Report.new()
+    )
+
+    assert "Baby Horse 231" in Gorgon.Overlay.Inbox.missing_genes()
+
+    {:ok, view, html} = live(conn, ~p"/stable")
+    assert html =~ "Not evaluated (no genes exported): 231"
+
+    assert view |> element("button[phx-value-n='1']") |> render_click() =~
+             "Not ranked (no genes exported): 231"
+
+    {:ok, _, html} = live(conn, ~p"/inbox")
+    assert html =~ "No genes yet (1)"
+  end
 end

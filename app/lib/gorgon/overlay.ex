@@ -232,7 +232,8 @@ defmodule Gorgon.Overlay do
   @doc """
   The `n` best horses to release now, in order (`Engine.stable(release:
   n)`), never one in an open mating, in `extra` or in config `keep_horses`.
-  `{:ok, %{picks, short, visuals}}` or `{:error, reason}`.
+  `{:ok, %{picks, short, visuals, no_genome}}` or `{:error, reason}`
+  (`no_genome`: active horses not ranked because no genes are exported).
   """
   def release_picks(n, status \\ status(), extra \\ []) do
     protect =
@@ -240,7 +241,13 @@ defmodule Gorgon.Overlay do
         extra ++ Application.get_env(:gorgon, :keep_horses, [])
 
     with {:ok, st} <- Engine.stable(release: n, protect: Enum.uniq(protect)) do
-      {:ok, %{picks: st.release.picks, short: st.release.short, visuals: st.stats_status}}
+      {:ok,
+       %{
+         picks: st.release.picks,
+         short: st.release.short,
+         visuals: st.stats_status,
+         no_genome: Gorgon.Overlay.Inbox.missing_genes()
+       }}
     end
   end
 
