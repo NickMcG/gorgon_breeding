@@ -348,4 +348,24 @@ defmodule GorgonWeb.OverlayLiveTest do
     view |> element("button[phx-value-name='#{pick.name}']", "Release") |> render_click()
     assert File.read!(Path.join(dir, "horse_stats.csv")) =~ ~r/#{pick.name},.*,released,\d{4}-/
   end
+
+  test "Stable: Free up slots lists the best N to release, never a horse in an open mating",
+       %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/stable")
+    assert html =~ "Free up slots"
+    refute html =~ "Best 3 to release"
+
+    html = view |> element("button[phx-value-n='3']") |> render_click()
+    assert html =~ "Best 3 to release"
+
+    {:ok, r} = Gorgon.Overlay.release_picks(3)
+    assert length(r.picks) + r.short == 3
+    names = Enum.map(r.picks, & &1.name)
+    # The fixture's open pregnancy is 197 x 199.
+    refute "Baby Horse 197" in names or "Baby Horse 199" in names
+    for n <- names, do: assert(html =~ "phx-value-name=\"#{n}\"")
+
+    # Clicking the same number again closes the list.
+    refute view |> element("button[phx-value-n='3']") |> render_click() =~ "Best 3 to release"
+  end
 end

@@ -13,13 +13,22 @@ defmodule GorgonWeb.StableLive do
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: Overlay.subscribe()
-    {:ok, socket |> assign(page_title: "Stable") |> load()}
+    {:ok, socket |> assign(page_title: "Stable", free: 0, picks: nil) |> load()}
   end
 
   defp load(socket) do
     case Engine.stable() do
-      {:ok, r} -> assign(socket, stable: r, error: nil)
+      {:ok, r} -> socket |> assign(stable: r, error: nil) |> load_picks()
       {:error, e} -> assign(socket, stable: nil, error: inspect(e))
+    end
+  end
+
+  defp load_picks(%{assigns: %{free: 0}} = socket), do: assign(socket, picks: nil)
+
+  defp load_picks(socket) do
+    case Overlay.release_picks(socket.assigns.free) do
+      {:ok, r} -> assign(socket, picks: r)
+      {:error, _} -> assign(socket, picks: nil)
     end
   end
 
@@ -27,6 +36,12 @@ defmodule GorgonWeb.StableLive do
   def handle_info({:changed, _}, socket), do: {:noreply, load(socket)}
 
   @impl true
+  def handle_event("free", %{"n" => n}, socket) do
+    n = String.to_integer(n)
+    n = if n == socket.assigns.free, do: 0, else: n
+    {:noreply, socket |> assign(free: n) |> load_picks()}
+  end
+
   def handle_event("release", %{"name" => name}, socket) do
     socket =
       case Overlay.release(name) do
@@ -48,6 +63,60 @@ defmodule GorgonWeb.StableLive do
           <span>{length(@stable.rows)} horses · {@stable.slots} free slots</span>
           <span>round value {num(@stable.round_value)} ({@stable.mares} best mares)</span>
         </div>
+
+        <section class="card-row">
+          <div class="flex items-center gap-1">
+            <span class="section mr-auto">Free up slots</span>
+            <button
+              :for={n <- 1..5}
+              class={["btn btn-xs", @free == n && "btn-primary"]}
+              phx-click="free"
+              phx-value-n={n}
+            >
+              {n}
+            </button>
+          </div>
+          <div :if={@picks} class="mt-1">
+            <div class="text-xs opacity-70">
+              Best {@free} to release, in order (round value after each):
+            </div>
+            <div
+              :for={{p, i} <- Enum.with_index(@picks.picks, 1)}
+              class="flex justify-between items-center mt-1"
+            >
+              <span>
+                {i}. <.horse name={p.name} />
+                <span class="text-xs opacity-70">
+                  -{num(p.loss)}
+                  <span :if={not visuals_done?(@picks.visuals[p.name])} class="text-warning">
+                    · record height and looks first
+                  </span>
+                </span>
+              </span>
+              <button
+                class="btn btn-xs btn-outline btn-error"
+                phx-click="release"
+                phx-value-name={p.name}
+                data-confirm={
+                  confirm_text(Enum.find(@stable.rows, &(&1.name == p.name)) || p, @stable)
+                }
+              >
+                Release…
+              </button>
+            </div>
+            <div :if={@picks.short > 0} class="text-xs text-warning mt-1">
+              {@picks.short} more would cost the last carrier of a wanted allele or headgear candidate
+              (not suggested; see Check alleles below).
+            </div>
+            <div class="text-xs opacity-50 mt-1">
+              Never suggested: horses in open matings and {Enum.map_join(
+                Application.get_env(:gorgon, :keep_horses, []),
+                ", ",
+                &short/1
+              )} (kept by choice).
+            </div>
+          </div>
+        </section>
 
         <section :for={
           {verdict, title} <- [
@@ -129,6 +198,8 @@ defmodule GorgonWeb.StableLive do
       Layout.coord_of_index(layout, i) <> if(sole, do: "*", else: "")
     end)
   end
+
+  defp visuals_done?(v), do: v != nil and v.height not in [nil, ""] and v.coat not in [nil, ""]
 
   defp confirm_text(h, stable) do
     rec = stable.stats_status[h.name] || %{}

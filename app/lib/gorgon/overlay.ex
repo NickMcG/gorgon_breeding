@@ -222,24 +222,25 @@ defmodule Gorgon.Overlay do
     if waiting == [] or needed <= 0 do
       nil
     else
-      protect =
-        Enum.flat_map(status.open, &[&1.sire, &1.dam]) ++
-          Enum.flat_map(waiting, &[&1.sire, &1.dam]) ++
-          Application.get_env(:gorgon, :keep_horses, [])
-
-      case Engine.stable(release: needed, protect: Enum.uniq(protect)) do
-        {:ok, st} ->
-          %{
-            waiting: waiting,
-            needed: needed,
-            picks: st.release.picks,
-            short: st.release.short,
-            visuals: st.stats_status
-          }
-
-        {:error, _} ->
-          nil
+      case release_picks(needed, status, Enum.flat_map(waiting, &[&1.sire, &1.dam])) do
+        {:ok, r} -> Map.merge(r, %{waiting: waiting, needed: needed})
+        {:error, _} -> nil
       end
+    end
+  end
+
+  @doc """
+  The `n` best horses to release now, in order (`Engine.stable(release:
+  n)`), never one in an open mating, in `extra` or in config `keep_horses`.
+  `{:ok, %{picks, short, visuals}}` or `{:error, reason}`.
+  """
+  def release_picks(n, status \\ status(), extra \\ []) do
+    protect =
+      Enum.flat_map(status.open, &[&1.sire, &1.dam]) ++
+        extra ++ Application.get_env(:gorgon, :keep_horses, [])
+
+    with {:ok, st} <- Engine.stable(release: n, protect: Enum.uniq(protect)) do
+      {:ok, %{picks: st.release.picks, short: st.release.short, visuals: st.stats_status}}
     end
   end
 

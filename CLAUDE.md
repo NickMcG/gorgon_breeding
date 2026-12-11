@@ -371,6 +371,10 @@ from `main`. Branch names below are historical.
    which holds 207 per Nick's 2026-12-03 decision), warns when height or looks are not
    recorded, and has Release... (confirm). First check: if full, it picks 230, then 223
    and 229 (loss 0 each).
+   Stable tab "Free up slots" (Nick, 2026-12-10, e.g. to make room for wild horses):
+   buttons 1-5 list the best N to release in order, same ranking and protections, with
+   Release... buttons. 2026-12-10 top 5: 230, 223, 229, 228, 226 (all loss 0: 197 is
+   every mare's best sire, so the other colts are backups).
    Chances form (2026-12-10, Now page, "Chances shown in game"): pick sire and dam (the
    formula's values show), type the success and male % the game shows, Save. Goes on
    the pair's open `pending` row if its chances are blank (started, not read), else a
