@@ -47,7 +47,7 @@ defmodule GorgonWeb.OverlayLiveTest do
     assert html =~ GorgonWeb.Fmt.clock(due)
 
     view |> element("button", "Born") |> render_click()
-    view |> form("form", %{foal: ""}) |> render_submit()
+    view |> form("#born", %{foal: ""}) |> render_submit()
 
     assert File.read!(Path.join(dir, "matings.csv")) =~
              "#{NaiveDateTime.to_date(start)},Baby Horse 197,Baby Horse 199,foal,,,,,#{stamp(start)}"
@@ -234,9 +234,78 @@ defmodule GorgonWeb.OverlayLiveTest do
 
     html = view |> element("button[phx-value-kind=stats]") |> render_click()
     assert html =~ "Activated #"
-    assert render_async(view, 10_000) =~ "Up to date: a refit on the current data gives the active fit."
+
+    assert render_async(view, 10_000) =~
+             "Up to date: a refit on the current data gives the active fit."
 
     {:ok, now, _} = live(conn, ~p"/")
     refute render_async(now, 10_000) =~ "is ready to review"
+  end
+
+  test "chances shown in game: a check row, a mismatch is reported, an open mating gets them",
+       %{dir: dir} do
+    alias Gorgon.Overlay
+    log = Path.join(dir, "matings.csv")
+    exp = Overlay.expected_chances("Baby Horse 188", "Baby Horse 207")
+    assert %{success: _, male: _} = exp
+
+    assert {:ok, %{misses: [], on_open_mating: false, how: :appended}} =
+             Overlay.record_chances(
+               "Baby Horse 188",
+               "Baby Horse 207",
+               "#{exp.success}%",
+               exp.male
+             )
+
+    assert File.read!(log) =~
+             ~r/Baby Horse 188,Baby Horse 207,checked,[\d.]+,[\d.]+,,read in game,/
+
+    assert {:ok, %{misses: [{"success", shown, want}]}} =
+             Overlay.record_chances(
+               "Baby Horse 188",
+               "Baby Horse 207",
+               exp.success + 10,
+               exp.male,
+               "moon?"
+             )
+
+    assert shown == exp.success + 10 and want == exp.success
+
+    # Started without reading the chances: they go on that row.
+    {:ok, _, _} = Overlay.start_mating("Baby Horse 197", "Baby Horse 207")
+    before = length(String.split(File.read!(log), "\n"))
+
+    assert {:ok, %{on_open_mating: true, how: :updated}} =
+             Overlay.record_chances("Baby Horse 197", "Baby Horse 207", "70", "60")
+
+    assert length(String.split(File.read!(log), "\n")) == before
+    assert File.read!(log) =~ ~r/Baby Horse 197,Baby Horse 207,pending,70\.00,60\.00,/
+
+    assert {:error, msg} = Overlay.record_chances("Baby Horse 197", "Baby Horse 207", "abc", "60")
+    assert msg =~ "success"
+    assert {:error, _} = Overlay.record_chances("Baby Horse 199", "Baby Horse 207", "70", "60")
+  end
+
+  test "Now: the chances form shows the formula and saves a reading", %{conn: conn, dir: dir} do
+    {:ok, view, _} = live(conn, ~p"/")
+
+    html =
+      view
+      |> form("#chances", %{c: %{sire: "Baby Horse 188", dam: "Baby Horse 207"}})
+      |> render_change()
+
+    assert html =~ "Formula today: success"
+
+    exp = Gorgon.Overlay.expected_chances("Baby Horse 188", "Baby Horse 207")
+
+    html =
+      view
+      |> form("#chances", %{
+        c: %{sire: "Baby Horse 188", dam: "Baby Horse 207", success: exp.success, male: exp.male}
+      })
+      |> render_submit()
+
+    assert html =~ "matches the formula"
+    assert File.read!(Path.join(dir, "matings.csv")) =~ "Baby Horse 188,Baby Horse 207,checked"
   end
 end

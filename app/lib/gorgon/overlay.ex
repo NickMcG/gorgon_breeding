@@ -109,6 +109,86 @@ defmodule Gorgon.Overlay do
     write_mating(%{sire: sire, dam: dam, result: result, foal: foal})
   end
 
+  @doc """
+  The formula's chances for a pair today (`%{success, male}`), or nil when a
+  horse or its Virility/Fertility is unknown.
+  """
+  def expected_chances(sire, dam) do
+    with %{} = s <- sire && Registry.get_horse_by_name(sire),
+         %{} = d <- dam && Registry.get_horse_by_name(dam) do
+      Engine.mating_chances(s, d)
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  Records the chances the game showed for a pair. If the pair has an open
+  `pending` mating with no chances yet (started, chances not read), they go
+  on that row; otherwise a `checked` row is added. Returns `{:ok, %{how,
+  expected, misses}}` (`misses`: `[{"success" | "male", shown, formula}]`)
+  or `{:error, message}`.
+  """
+  def record_chances(sire, dam, success, male, note \\ nil) do
+    with {:ok, success} <- percent(success, "success"),
+         {:ok, male} <- percent(male, "male"),
+         {:ok, s} <- known(sire, "male"),
+         {:ok, d} <- known(dam, "female") do
+      open =
+        Repo.one(
+          from m in Mating,
+            where:
+              m.sire_id == ^s.id and m.dam_id == ^d.id and m.result == "pending" and
+                is_nil(m.success_chance),
+            limit: 1
+        )
+
+      note = if note in [nil, ""], do: nil, else: String.trim(note)
+
+      attrs = %{
+        sire: s.name,
+        dam: d.name,
+        result: if(open, do: "pending", else: "checked"),
+        success_chance: success,
+        male_chance: male,
+        notes: note || if(open, do: nil, else: "read in game")
+      }
+
+      case write_mating(attrs) do
+        {:ok, how, _row} ->
+          expected = Engine.mating_chances(s, d)
+
+          misses =
+            for {name, shown, want} <- [
+                  {"success", success, expected && expected.success},
+                  {"male", male, expected && expected.male}
+                ],
+                want != nil,
+                abs(shown - want) > 0.001,
+                do: {name, shown, want}
+
+          {:ok, %{how: how, on_open_mating: open != nil, expected: expected, misses: misses}}
+
+        {:error, errors} ->
+          {:error, Enum.map_join(errors, "; ", &elem(&1, 1))}
+      end
+    end
+  end
+
+  defp percent(v, label) do
+    case v |> to_string() |> String.trim() |> String.trim_trailing("%") |> Float.parse() do
+      {x, ""} when x >= 0 and x <= 100 -> {:ok, x}
+      _ -> {:error, "#{label}: enter the percentage shown, e.g. 63.50"}
+    end
+  end
+
+  defp known(name, sex) do
+    case name && Registry.get_horse_by_name(name) do
+      %{sex: ^sex} = h -> {:ok, h}
+      _ -> {:error, "pick a #{if sex == "male", do: "sire", else: "dam"}"}
+    end
+  end
+
   defp write_mating(attrs) do
     {how, row} = MatingLog.record(matings_path(), attrs)
     report = Matings.import_file(matings_path(), Report.new())

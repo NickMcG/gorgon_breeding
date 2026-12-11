@@ -359,6 +359,10 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    named export links to the candidate by genome), then the screenshot. An export
    before renaming is named Genes_WildHorse.txt again and is skipped as a duplicate
    candidate. Headgear of a captured horse is recorded from its screenshots.
+   Chances form (2026-12-10, Now page, "Chances shown in game"): pick sire and dam (the
+   formula's values show), type the success and male % the game shows, Save. Goes on
+   the pair's open `pending` row if its chances are blank (started, not read), else a
+   `checked` row ("read in game"); a mismatch with the formula is reported at once.
    Model page (2026-12-10, `/model`): the active stat and breed fits beside a refit on
    the current data (out-of-sample error, weights and bases active -> refit, per-stat
    bias), **Activate refit** buttons (save + activate; Nick's click only), saved

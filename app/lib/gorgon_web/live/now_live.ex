@@ -20,7 +20,14 @@ defmodule GorgonWeb.NowLive do
 
     {:ok,
      socket
-     |> assign(page_title: "Now", plan: PlanCache.get(), born: nil, refit: nil)
+     |> assign(
+       page_title: "Now",
+       plan: PlanCache.get(),
+       born: nil,
+       refit: nil,
+       chances: %{"sire" => "", "dam" => "", "success" => "", "male" => "", "note" => ""},
+       expected: nil
+     )
      |> load()
      |> check_model()}
   end
@@ -39,7 +46,17 @@ defmodule GorgonWeb.NowLive do
 
   def handle_async(:refit, _, socket), do: {:noreply, socket}
 
-  defp load(socket), do: assign(socket, status: Overlay.status(), inbox: Inbox.count())
+  defp load(socket) do
+    horses = Gorgon.Registry.list_horses(status: "active")
+    names = fn sex -> for(h <- horses, h.sex == sex, do: h.name) |> Enum.sort() end
+
+    assign(socket,
+      status: Overlay.status(),
+      inbox: Inbox.count(),
+      males: names.("male"),
+      females: names.("female")
+    )
+  end
 
   @impl true
   def handle_info(:tick, socket), do: {:noreply, load(socket)}
@@ -47,6 +64,25 @@ defmodule GorgonWeb.NowLive do
   def handle_info({:plan, plan}, socket), do: {:noreply, assign(socket, plan: plan)}
 
   @impl true
+  def handle_event("chances_change", %{"c" => c}, socket) do
+    {:noreply,
+     assign(socket, chances: c, expected: Overlay.expected_chances(c["sire"], c["dam"]))}
+  end
+
+  def handle_event("chances_save", %{"c" => c}, socket) do
+    case Overlay.record_chances(c["sire"], c["dam"], c["success"], c["male"], c["note"]) do
+      {:ok, r} ->
+        {:noreply,
+         socket
+         |> put_flash(if(r.misses == [], do: :info, else: :error), chances_message(c, r))
+         |> assign(chances: Map.merge(c, %{"success" => "", "male" => "", "note" => ""}))
+         |> load()}
+
+      {:error, msg} ->
+        {:noreply, put_flash(socket, :error, "Not recorded: #{msg}")}
+    end
+  end
+
   def handle_event("start", %{"sire" => sire, "dam" => dam}, socket) do
     {:noreply,
      socket
@@ -154,7 +190,7 @@ defmodule GorgonWeb.NowLive do
               >Born</button>
             </div>
           </div>
-          <form :if={@born == {m.sire, m.dam}} phx-submit="born" class="flex gap-1 mt-2">
+          <form :if={@born == {m.sire, m.dam}} id="born" phx-submit="born" class="flex gap-1 mt-2">
             <input type="hidden" name="sire" value={m.sire} />
             <input type="hidden" name="dam" value={m.dam} />
             <input
@@ -220,8 +256,75 @@ defmodule GorgonWeb.NowLive do
           Plan from {clock(@plan.computed_at)}<span :if={@plan.running}> · recomputing…</span>
         </p>
       </section>
+
+      <details class="card-row" open={@chances["sire"] != ""}>
+        <summary class="cursor-pointer section">Chances shown in game</summary>
+        <form
+          id="chances"
+          phx-change="chances_change"
+          phx-submit="chances_save"
+          class="space-y-1 mt-1"
+        >
+          <div class="flex gap-1">
+            <select name="c[sire]" class="select select-xs flex-1">
+              <option value="">sire</option>
+              <option :for={n <- @males} value={n} selected={@chances["sire"] == n}>
+                {short(n)}
+              </option>
+            </select>
+            <select name="c[dam]" class="select select-xs flex-1">
+              <option value="">dam</option>
+              <option :for={n <- @females} value={n} selected={@chances["dam"] == n}>
+                {short(n)}
+              </option>
+            </select>
+          </div>
+          <div class="flex gap-1 items-center">
+            <input
+              name="c[success]"
+              value={@chances["success"]}
+              placeholder="success %"
+              inputmode="decimal"
+              class="input input-xs w-24"
+            />
+            <input
+              name="c[male]"
+              value={@chances["male"]}
+              placeholder="male %"
+              inputmode="decimal"
+              class="input input-xs w-24"
+            />
+            <button class="btn btn-xs btn-primary ml-auto">Save</button>
+          </div>
+          <input
+            name="c[note]"
+            value={@chances["note"]}
+            placeholder="note (optional)"
+            class="input input-xs w-full"
+          />
+          <div :if={@expected} class="text-xs opacity-70">
+            Formula today: success {chance(@expected.success)} · male {chance(@expected.male)}
+          </div>
+        </form>
+      </details>
     </Layouts.app>
     """
+  end
+
+  defp chances_message(c, r) do
+    pair = "#{short(c["sire"])} × #{short(c["dam"])}"
+    where = if r.on_open_mating, do: "on the open mating", else: "as a check"
+
+    case r.misses do
+      [] ->
+        "#{pair}: recorded #{where}; matches the formula"
+
+      misses ->
+        "#{pair}: recorded #{where}, but differs from the formula: " <>
+          Enum.map_join(misses, ", ", fn {name, shown, want} ->
+            "#{name} #{chance(shown)} (formula #{chance(want)})"
+          end) <> ". Typo, or did something change (bonus, moon phase)?"
+    end
   end
 
   defp plural(1, word), do: "1 #{word}"
