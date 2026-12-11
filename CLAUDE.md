@@ -363,6 +363,14 @@ from `main`. Branch names below are historical.
    named export links to the candidate by genome), then the screenshot. An export
    before renaming is named Genes_WildHorse.txt again and is skipped as a duplicate
    candidate. Headgear of a captured horse is recorded from its screenshots.
+   Release suggestion (2026-12-10, Now page): when suggested matings wait only for a
+   stable slot (the plan's `round_if_room`: what would start with unlimited slots, cap
+   still applied), the Now page names the horses to release (Stable.release: smallest
+   next-round loss first, never the last carrier of a wanted allele or headgear
+   candidate; never a horse in an open or waiting mating or in config `keep_horses`,
+   which holds 207 per Nick's 2026-12-03 decision), warns when height or looks are not
+   recorded, and has Release... (confirm). First check: if full, it picks 230, then 223
+   and 229 (loss 0 each).
    Chances form (2026-12-10, Now page, "Chances shown in game"): pick sire and dam (the
    formula's values show), type the success and male % the game shows, Save. Goes on
    the pair's open `pending` row if its chances are blank (started, not read), else a

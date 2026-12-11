@@ -208,7 +208,10 @@ defmodule Gorgon.Engine do
            mares_per_round: la.mares_per_round,
            mare_best: la.mare_best,
            foals: la.foals,
-           round: Lookahead.round(la.pairs, base.starts)
+           round: Lookahead.round(la.pairs, base.starts),
+           # What would start with unlimited stable slots (the open-mating cap
+           # still applies): the matings a full stable is holding back.
+           round_if_room: Lookahead.round(la.pairs, max(cap - n_open, 0))
          })}
       else
         pairs = Plan.rank(profile, params(t.model), t.target, sires, dams, rank_opts)
@@ -221,7 +224,7 @@ defmodule Gorgon.Engine do
   What each active horse is worth to the program (`Gorgon.Engine.Stable`),
   and with `release: n` which `n` horses to release. Options: `:breed`,
   `:mares` (default config `stable_mares_per_round`), `:release`,
-  `:allow_allele_loss`.
+  `:allow_allele_loss`, `:protect` (names never chosen for release).
   """
   def stable(opts \\ []) do
     profile = @profile
@@ -238,7 +241,8 @@ defmodule Gorgon.Engine do
           Stable.release(ctx, t.target, horses, opts[:release],
             mares: mares,
             headgear: headgear,
-            allow_allele_loss: opts[:allow_allele_loss]
+            allow_allele_loss: opts[:allow_allele_loss],
+            protect: opts[:protect]
           )
 
       pregnant = pregnant_dam_ids()

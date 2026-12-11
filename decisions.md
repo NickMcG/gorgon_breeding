@@ -319,3 +319,10 @@
 **Reasoning:** Keeps the rule that only Nick activates fits, without cluttering model_fits (and its git archive) with a saved fit after every new foal. Comparing out-of-sample errors across different horse sets is only indicative, so the page states which set each number comes from.
 
 ---
+## 2026-12-10 — Release suggestion when matings wait for a slot
+
+**Decision:** The planner also computes the round it would suggest with unlimited stable slots (cap still applied). When that round has more unstarted matings than free slots, the Now page asks `Stable.release` for the difference, protecting horses in open or waiting matings and a config list `keep_horses` (207, per Nick's 2026-12-03 decision), and offers a confirmed Release button that also warns when visuals are missing.
+
+**Reasoning:** The design requires a cull recommendation whenever a foal needs a slot that is not there. Reusing the Stable page's greedy release keeps one definition of "worth a slot". Without the keep list the first pick was 207 (loss 0, weakest best mating), which contradicts Nick's standing decision, so it is protected explicitly rather than by changing the ranking.
+
+---

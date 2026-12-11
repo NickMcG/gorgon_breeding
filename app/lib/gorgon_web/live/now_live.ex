@@ -26,10 +26,22 @@ defmodule GorgonWeb.NowLive do
        born: nil,
        refit: nil,
        chances: %{"sire" => "", "dam" => "", "success" => "", "male" => "", "note" => ""},
+       release: nil,
        expected: nil
      )
      |> load()
-     |> check_model()}
+     |> check_model()
+     |> check_release()}
+  end
+
+  # Release suggestion when matings wait for a slot (about 0.2 s).
+  defp check_release(socket) do
+    plan = socket.assigns.plan && socket.assigns.plan.result
+    status = socket.assigns.status
+
+    if connected?(socket) and plan,
+      do: start_async(socket, :release, fn -> Overlay.release_suggestion(plan, status) end),
+      else: socket
   end
 
   # Whether a refit on the current data differs from the active fit (about
@@ -46,6 +58,9 @@ defmodule GorgonWeb.NowLive do
 
   def handle_async(:refit, _, socket), do: {:noreply, socket}
 
+  def handle_async(:release, {:ok, r}, socket), do: {:noreply, assign(socket, release: r)}
+  def handle_async(:release, _, socket), do: {:noreply, socket}
+
   defp load(socket) do
     horses = Gorgon.Registry.list_horses(status: "active")
     names = fn sex -> for(h <- horses, h.sex == sex, do: h.name) |> Enum.sort() end
@@ -60,8 +75,12 @@ defmodule GorgonWeb.NowLive do
 
   @impl true
   def handle_info(:tick, socket), do: {:noreply, load(socket)}
-  def handle_info({:changed, _}, socket), do: {:noreply, socket |> load() |> check_model()}
-  def handle_info({:plan, plan}, socket), do: {:noreply, assign(socket, plan: plan)}
+
+  def handle_info({:changed, _}, socket),
+    do: {:noreply, socket |> load() |> check_model() |> check_release()}
+
+  def handle_info({:plan, plan}, socket),
+    do: {:noreply, socket |> assign(plan: plan) |> check_release()}
 
   @impl true
   def handle_event("chances_change", %{"c" => c}, socket) do
@@ -81,6 +100,23 @@ defmodule GorgonWeb.NowLive do
       {:error, msg} ->
         {:noreply, put_flash(socket, :error, "Not recorded: #{msg}")}
     end
+  end
+
+  def handle_event("release", %{"name" => name}, socket) do
+    socket =
+      case Overlay.release(name) do
+        {:ok, _} ->
+          put_flash(
+            socket,
+            :info,
+            "#{name} marked released in horse_stats.csv; release it in game"
+          )
+
+        {:error, e} ->
+          put_flash(socket, :error, "Not recorded: #{inspect(e)}")
+      end
+
+    {:noreply, socket |> load() |> check_release()}
   end
 
   def handle_event("start", %{"sire" => sire, "dam" => dam}, socket) do
@@ -252,6 +288,41 @@ defmodule GorgonWeb.NowLive do
             >Start mating</button>
           </div>
         </div>
+        <div :if={@release} class="card-row mt-2">
+          <div class="font-semibold">
+            Stable full: {plural(length(@release.waiting), "mating")} {if length(@release.waiting) ==
+                                                                            1,
+                                                                          do: "waits",
+                                                                          else: "wait"} for a slot
+          </div>
+          <div class="text-xs opacity-80">
+            {Enum.map_join(@release.waiting, ", ", &"#{short(&1.sire)} × #{short(&1.dam)}")} ·
+            release {@release.needed} to make room:
+          </div>
+          <div :for={p <- @release.picks} class="flex justify-between items-center mt-1">
+            <span>
+              <.horse name={p.name} />
+              <span class="text-xs opacity-70">
+                next round value -{num(p.loss)}
+                <span :if={not visuals_done?(@release.visuals[p.name])} class="text-warning">
+                  · record height and looks first
+                </span>
+              </span>
+            </span>
+            <button
+              class="btn btn-xs btn-outline btn-error"
+              phx-click="release"
+              phx-value-name={p.name}
+              data-confirm={release_confirm(p, @release.visuals[p.name])}
+            >
+              Release…
+            </button>
+          </div>
+          <div :if={@release.short > 0} class="text-xs text-warning mt-1">
+            {@release.short} more would cost the last carrier of a wanted allele or headgear candidate; see the Stable tab.
+          </div>
+        </div>
+
         <p :if={@plan && @plan.computed_at} class="opacity-50 text-xs mt-1">
           Plan from {clock(@plan.computed_at)}<span :if={@plan.running}> · recomputing…</span>
         </p>
@@ -325,6 +396,18 @@ defmodule GorgonWeb.NowLive do
             "#{name} #{chance(shown)} (formula #{chance(want)})"
           end) <> ". Typo, or did something change (bonus, moon phase)?"
     end
+  end
+
+  defp visuals_done?(v), do: v != nil and v.height not in [nil, ""] and v.coat not in [nil, ""]
+
+  defp release_confirm(p, v) do
+    [
+      "Release #{p.name}? This marks it released in horse_stats.csv; release it in game yourself.",
+      not visuals_done?(v) && "Its height or looks are not recorded yet.",
+      "Next round's value drops by #{num(p.loss)}."
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join("\n\n")
   end
 
   defp plural(1, word), do: "1 #{word}"

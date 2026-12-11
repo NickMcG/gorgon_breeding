@@ -81,7 +81,8 @@ defmodule Gorgon.Engine.Stable do
   whose loss (given those already chosen) is smallest, then the weaker best
   mating, then the lower score. Horses that are the last carrier of a wanted
   allele or of a headgear candidate (`:headgear`) are skipped unless
-  `allow_allele_loss: true`.
+  `allow_allele_loss: true`. Horses named in `:protect` (e.g. in an open
+  mating, or in a mating about to start) are never chosen.
 
   Returns `%{picks: [%{name, loss, unique, headgear}], round_value_after,
   short}` (`headgear`: sole-carried candidate positions);
@@ -91,6 +92,7 @@ defmodule Gorgon.Engine.Stable do
   def release(ctx, target, horses, n, opts \\ []) do
     k = max(opts[:mares] || 4, 1)
     allow = opts[:allow_allele_loss] || false
+    protect = opts[:protect] || []
     values = pair_values(ctx, horses)
     carriers = carriers(target, horses)
 
@@ -104,7 +106,7 @@ defmodule Gorgon.Engine.Stable do
 
           choice =
             horses
-            |> Enum.filter(&(&1.name in names))
+            |> Enum.filter(&(&1.name in names and &1.name not in protect))
             |> Enum.map(fn h ->
               rest = List.delete(names, h.name)
 

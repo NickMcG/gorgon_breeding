@@ -203,6 +203,46 @@ defmodule Gorgon.Overlay do
     end
   end
 
+  @doc """
+  When suggested matings wait only for stable slots: which horses to
+  release to make room (`Engine.stable(release: n)`: smallest loss first,
+  never the last carrier of a wanted allele or headgear candidate). Horses
+  in open matings, in the waiting matings and in config `keep_horses` are
+  protected. `plan` is the
+  look-ahead result (with `round_if_room`). Returns nil when nothing waits,
+  else `%{waiting: [pair], needed, picks: [%{name, loss, ...}], short,
+  visuals: %{name => %{height, coat}}}`.
+  """
+  def release_suggestion(plan, status) do
+    room = (plan && plan[:round_if_room]) || []
+    busy = MapSet.new(status.open, & &1.dam)
+    waiting = Enum.reject(room, &MapSet.member?(busy, &1.dam))
+    needed = length(waiting) - status.slots
+
+    if waiting == [] or needed <= 0 do
+      nil
+    else
+      protect =
+        Enum.flat_map(status.open, &[&1.sire, &1.dam]) ++
+          Enum.flat_map(waiting, &[&1.sire, &1.dam]) ++
+          Application.get_env(:gorgon, :keep_horses, [])
+
+      case Engine.stable(release: needed, protect: Enum.uniq(protect)) do
+        {:ok, st} ->
+          %{
+            waiting: waiting,
+            needed: needed,
+            picks: st.release.picks,
+            short: st.release.short,
+            visuals: st.stats_status
+          }
+
+        {:error, _} ->
+          nil
+      end
+    end
+  end
+
   @doc "Marks a horse released today. The record stays (pedigree, fitting)."
   def release(name, date \\ NaiveDateTime.to_date(now())) do
     with {:ok, row} <- StatsLog.release(stats_path(), name, date) do

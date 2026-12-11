@@ -48,6 +48,9 @@ config :gorgon,
   # Game cap on mating attempts plus pregnancies open at once (Nick,
   # 2026-12-10: 5 now, 6 after 9 more Animal Husbandry levels).
   max_open_matings: 5,
+  # Horses never suggested for release (Nick, 2026-12-03: keep 207, mares
+  # are scarce).
+  keep_horses: ["Baby Horse 207"],
   # Mating success base by first date it applied (see Gorgon.Engine.Mating):
   # 42 on 2026-12-04, 52 on 2026-12-09 (+10; husbandry skill +1 of it at most).
   mating_success_base: [{"2026-12-04", 42}, {"2026-12-09", 52}],

@@ -110,4 +110,19 @@ defmodule Gorgon.Engine.StableTest do
     assert length(rel.picks) == 5 and rel.short == 0
     assert rel.round_value_after == 0.0
   end
+
+  test "release: protected horses are never chosen", c do
+    all = Stable.release(c.ctx, c.target, c.horses, 5, mares: 1, allow_allele_loss: true)
+    first = hd(all.picks).name
+
+    rel =
+      Stable.release(c.ctx, c.target, c.horses, 5,
+        mares: 1,
+        allow_allele_loss: true,
+        protect: [first]
+      )
+
+    refute first in Enum.map(rel.picks, & &1.name)
+    assert rel.short == 1
+  end
 end

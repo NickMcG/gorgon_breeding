@@ -308,4 +308,44 @@ defmodule GorgonWeb.OverlayLiveTest do
     assert html =~ "matches the formula"
     assert File.read!(Path.join(dir, "matings.csv")) =~ "Baby Horse 188,Baby Horse 207,checked"
   end
+
+  test "Now: with the stable full, waiting matings get a release suggestion with a Release button",
+       %{conn: conn, dir: dir} do
+    alias Gorgon.Overlay
+
+    # Leave no free slot: slots = total - active - foals on the way.
+    previous = Application.get_env(:gorgon, :stable_slots)
+    on_exit(fn -> Application.put_env(:gorgon, :stable_slots, previous) end)
+    status = Overlay.status()
+    Application.put_env(:gorgon, :stable_slots, previous - status.slots)
+    status = Overlay.status()
+    assert status.slots == 0
+
+    waiting = %{sire: "Baby Horse 188", dam: "Baby Horse 207", gain: 3.0, value: 200.0}
+    plan = %{round: [], round_if_room: [waiting]}
+
+    r = Overlay.release_suggestion(plan, status)
+    assert r.needed == 1
+    assert [pick] = r.picks
+    # Never a horse in the waiting mating or the open pregnancy (197 x 199).
+    refute pick.name in ["Baby Horse 188", "Baby Horse 207", "Baby Horse 197", "Baby Horse 199"]
+
+    # Nothing waits when a slot is free or nothing is suggested.
+    assert Overlay.release_suggestion(plan, %{status | slots: 1}) == nil
+    assert Overlay.release_suggestion(%{round: [], round_if_room: []}, status) == nil
+
+    {:ok, view, _} = live(conn, ~p"/")
+
+    send(
+      view.pid,
+      {:plan, %{result: plan, computed_at: Overlay.now(), running: false, error: nil}}
+    )
+
+    html = render_async(view, 10_000)
+    assert html =~ "Stable full: 1 mating waits for a slot"
+    assert html =~ "188 × 207"
+
+    view |> element("button[phx-value-name='#{pick.name}']", "Release") |> render_click()
+    assert File.read!(Path.join(dir, "horse_stats.csv")) =~ ~r/#{pick.name},.*,released,\d{4}-/
+  end
 end
