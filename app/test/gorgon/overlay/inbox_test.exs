@@ -64,6 +64,7 @@ defmodule Gorgon.Overlay.InboxTest do
       horse_id: horse && horse.id,
       background: "beige",
       relative_width: attrs[:relative_width] || 0.9,
+      reference_width: attrs[:reference_width],
       text: text,
       flags: attrs[:flags] || [],
       notes: [],
@@ -174,6 +175,13 @@ defmodule Gorgon.Overlay.InboxTest do
     assert Inbox.height(shot(%{kind: "view", relative_width: nil})) == nil
     assert Inbox.height(shot(%{relative_width: 1.004})) =~ "same height (1.00 x 197"
     assert Inbox.height(shot(%{relative_width: 1.05})) =~ "taller (1.05 x 197"
+    assert Inbox.height(shot(%{flags: ["no_reference_shot"]})) == nil
+
+    # After a camera change the size is against this session's 197 shot.
+    assert Inbox.height(
+             shot(%{flags: ["camera_changed"], relative_width: 0.874, reference_width: 159.0})
+           ) =~
+             ~r/^shorter \(0\.87 x 197, head-on width, beige, 2026-12-\d\d, against this session's 197 shot: camera changed, 197 = 159 px\)$/
   end
 
   test "horses with genes but no stats" do

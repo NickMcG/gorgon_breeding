@@ -123,8 +123,10 @@ defmodule Gorgon.Overlay.Inbox do
   otherwise.
   """
   def height(%Screenshot{kind: "preview", relative_width: r} = s) when is_number(r) do
+    # camera_changed is fine: the size is relative to this session's own
+    # reference shot, which is what a re-shot after a camera move is for.
     bad = ~w(no_panel panel_shape no_horse_outline faint_outline broken_outline touches_edge
-             not_head_on no_reference_shot camera_changed)
+             not_head_on no_reference_shot)
 
     if Enum.any?(s.flags, &(&1 in bad)) do
       nil
@@ -138,8 +140,15 @@ defmodule Gorgon.Overlay.Inbox do
 
       date = s.taken_at |> local() |> NaiveDateTime.to_date()
 
+      camera =
+        if "camera_changed" in s.flags,
+          do:
+            ", against this session's #{ref_short()} shot: camera changed, " <>
+              "#{ref_short()} = #{round(s.reference_width)} px",
+          else: ""
+
       "#{word} (#{:erlang.float_to_binary(r * 1.0, decimals: 2)} x #{ref_short()}, " <>
-        "head-on width, #{s.background}, #{date})"
+        "head-on width, #{s.background}, #{date}#{camera})"
     end
   end
 

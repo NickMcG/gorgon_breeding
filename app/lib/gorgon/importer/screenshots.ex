@@ -40,6 +40,7 @@ defmodule Gorgon.Importer.Screenshots do
 
   @file_re ~r/^Gorgon-(\d{4})-(\d\d)-(\d\d)-(\d\d)-(\d\d)-(\d\d)Z\.png$/
   @session_seconds 3 * 3600
+  @no_reference_note "no clean shot of the reference horse within 3 hours; scale unchecked"
   # Width change (px) of the reference horse that means the camera moved.
   @camera_tolerance 2
   # A silhouette whose pixels are mostly close to the background colour is
@@ -103,12 +104,14 @@ defmodule Gorgon.Importer.Screenshots do
           scans = Enum.reject(scans, &is_nil/1)
           refs = reference_shots(scans)
 
-          Enum.reduce(scans, report, fn s, report ->
+          scans
+          |> Enum.reduce(report, fn s, report ->
             s
             |> judge(refs)
             |> Map.put(:review, if(review? and s.kind in ["preview", "view"], do: "pending"))
             |> commit(known[s.file_name], images, dir, trash?, dry?, report)
           end)
+          |> then(&if(dry?, do: &1, else: remeasure_unreferenced(images, &1)))
         after
           File.rm_rf(tmp)
         end
@@ -319,21 +322,14 @@ defmodule Gorgon.Importer.Screenshots do
     {ref_w, ref_h, ref_flags, ref_notes} =
       case session do
         [] ->
-          {baseline, nil, ["no_reference_shot"],
-           ["no clean shot of the reference horse within 3 hours; scale unchecked"]}
+          {baseline, nil, ["no_reference_shot"], [@no_reference_note]}
 
         _ ->
           w = median(Enum.map(session, & &1.width))
           h = median(Enum.map(session, & &1.height))
 
-          if abs(w - baseline) > @camera_tolerance do
-            {w, h, ["camera_changed"],
-             [
-               "reference horse is #{w} px wide this session (baseline #{baseline}): camera moved?"
-             ]}
-          else
-            {w, h, [], []}
-          end
+          {flags, notes} = camera_check(w, baseline)
+          {w, h, flags, notes}
       end
 
     {text_flags, text_notes, fill} = text_checks(s)
@@ -351,6 +347,90 @@ defmodule Gorgon.Importer.Screenshots do
           ) ++ text_notes,
       fill: fill
     })
+  end
+
+  defp camera_check(w, baseline) do
+    if abs(w - baseline) > @camera_tolerance,
+      do:
+        {["camera_changed"],
+         ["reference horse is #{w} px wide this session (baseline #{baseline}): camera moved?"]},
+      else: {[], []}
+  end
+
+  @doc """
+  Previews imported before any reference-horse shot in their 3-hour window
+  (`no_reference_shot`) are measured again once one exists: the reference
+  width, relative size, flags and notes are updated in the database and in
+  `screenshots.csv`. Nothing else changes (the review state stays, files
+  are not moved). Run after every import, so the shot order no longer
+  matters.
+  """
+  def remeasure_unreferenced(images, report \\ Report.new()) do
+    refs = reference_shots([])
+    {_, baseline} = reference()
+
+    Repo.all(from s in Screenshot, where: s.kind == "preview" and not is_nil(s.width))
+    |> Enum.filter(&("no_reference_shot" in &1.flags))
+    |> Enum.reduce(report, fn s, report ->
+      session =
+        Enum.filter(refs, &(abs(DateTime.diff(&1.taken_at, s.taken_at)) <= @session_seconds))
+
+      if session == [] do
+        report
+      else
+        w = median(Enum.map(session, & &1.width))
+        h = median(Enum.map(session, & &1.height))
+        {camera_flags, camera_notes} = camera_check(w, baseline)
+
+        s =
+          s
+          |> Ecto.Changeset.change(%{
+            reference_width: w * 1.0,
+            relative_width: Float.round(s.width / w, 4),
+            relative_height: s.height && h && Float.round(s.height / h, 4),
+            flags: Enum.uniq(List.delete(s.flags, "no_reference_shot") ++ camera_flags),
+            notes:
+              List.delete(s.notes, @no_reference_note) ++
+                camera_notes ++ ["measured when a later reference shot arrived"]
+          })
+          |> Repo.update!()
+
+        update_csv(images, s)
+
+        report
+        |> Report.count(:remeasured)
+        |> Report.info(
+          "#{s.file_name}: measured against a reference shot taken later (#{s.relative_width} x)"
+        )
+      end
+    end)
+  end
+
+  defp update_csv(images, s) do
+    path = Path.join(images, "screenshots.csv")
+
+    if File.exists?(path) do
+      file = Gorgon.Importer.CsvFile.read(path)
+
+      case Enum.find(Gorgon.Importer.CsvFile.rows(file), fn {r, _} ->
+             r && r["file"] == s.file_name
+           end) do
+        {row, idx} ->
+          row =
+            Map.merge(row, %{
+              "reference_width" => to_string(s.reference_width),
+              "relative_width" => to_string(s.relative_width),
+              "relative_height" => s.relative_height && to_string(s.relative_height),
+              "flags" => Enum.join(s.flags, " "),
+              "notes" => Enum.join(s.notes, "; ")
+            })
+
+          file |> Gorgon.Importer.CsvFile.replace(idx, row) |> Gorgon.Importer.CsvFile.write()
+
+        nil ->
+          :ok
+      end
+    end
   end
 
   # Checks of what was read on screen against the registry, shared by

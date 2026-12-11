@@ -305,3 +305,10 @@
 **Reasoning:** One measure for "worth a slot" across Stable and Wild keeps verdicts comparable, and it is fast (~0.15 s) so no cache is needed. A CSV keeps the source of truth in docs/data like the other logs; keying by hash survives the rename when a candidate is captured.
 
 ---
+## 2026-12-10 — Heights after a camera change; re-measure when the reference arrives
+
+**Decision:** A preview flagged `camera_changed` still gets a height (relative to that session's 197 shot, with the camera change noted). After every screenshot import, previews flagged `no_reference_shot` are re-measured if a 197 shot now exists within 3 h (database and screenshots.csv; review state and files untouched).
+
+**Reasoning:** Re-shooting 197 after a camera move is the intended fix, so refusing the height then was too strict (229/230 on 2026-12-10: 197 measured 159 px vs the 167 baseline, foals unchanged between sessions). Re-measuring stored widths needs no new scan, and makes the shot order irrelevant with the live watcher.
+
+---

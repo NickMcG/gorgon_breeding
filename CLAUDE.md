@@ -35,7 +35,10 @@ Full design doc (source of truth for decisions): docs/design.md
   the macOS Trash (recoverable). Flagged shots and non-horse shots are never moved.
   Preview standard: beige background, normal light, settings menu closed, stable
   window tall enough to show all seven stats. A 197 shot each session checks scale
-  (197 width = 167 px in the 751x462 preview panel). Plateau Ponies (pale) need the
+  (197 width = 167 px in the 751x462 preview panel). Shot order does not matter
+  (2026-12-10): a shot imported with no 197 shot within 3 h is measured again when one
+  arrives. After a camera move (zoom), take a new 197 shot: sizes are then relative to
+  it (flag `camera_changed`, height still recorded). 2026-12-10 session: 197 = 159 px. Plateau Ponies (pale) need the
   black background: on beige their outline is flagged faint and measures 5-10% narrow.
 - Saved horse images: `docs/data/horse_images/<date>/` (half-size crop of panel +
   info, silhouette mask) and `docs/data/horse_images/screenshots.csv` (one row per

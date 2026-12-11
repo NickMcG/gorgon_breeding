@@ -9,12 +9,18 @@ defmodule GorgonWeb.OverlayLiveTest do
 
   # Copies of the fixture CSVs in a temporary data folder, imported; the
   # pages write to the copies.
+  # The fixture pregnancy started a day ago (so it is mid-gestation whenever
+  # the tests run); it is due 3 h 24 min + 3 days after the start.
+  defp started, do: Gorgon.Overlay.now() |> NaiveDateTime.add(-1, :day) |> Map.put(:second, 0)
+  defp stamp(t), do: t |> NaiveDateTime.to_string() |> String.slice(0, 16)
+
   setup %{tmp_dir: dir} do
     File.cp!(Fixtures.stats_csv(), Path.join(dir, "horse_stats.csv"))
+    start = started()
 
     File.write!(Path.join(dir, "matings.csv"), """
     date,sire,dam,result,success_chance,male_chance,foal,notes,started_at
-    2026-12-07,Baby Horse 197,Baby Horse 199,pregnant,,,,,2026-12-07 09:00
+    #{NaiveDateTime.to_date(start)},Baby Horse 197,Baby Horse 199,pregnant,,,,,#{stamp(start)}
     """)
 
     previous = Application.get_env(:gorgon, :data_dir)
@@ -27,20 +33,24 @@ defmodule GorgonWeb.OverlayLiveTest do
       matings: Path.join(dir, "matings.csv")
     )
 
-    %{dir: dir}
+    %{dir: dir, start: start}
   end
 
-  test "Now: an open pregnancy with its due time; Born records the foal", %{conn: conn, dir: dir} do
+  test "Now: an open pregnancy with its due time; Born records the foal", %{
+    conn: conn,
+    dir: dir,
+    start: start
+  } do
     {:ok, view, html} = live(conn, ~p"/")
     assert html =~ "pregnant"
-    # 09:00 + 3 h 24 min + 3 days.
-    assert html =~ "Thu 12:24"
+    due = start |> NaiveDateTime.add(3 * 24 * 60 + 3 * 60 + 24, :minute)
+    assert html =~ GorgonWeb.Fmt.clock(due)
 
     view |> element("button", "Born") |> render_click()
     view |> form("form", %{foal: ""}) |> render_submit()
 
     assert File.read!(Path.join(dir, "matings.csv")) =~
-             "2026-12-07,Baby Horse 197,Baby Horse 199,foal,,,,,2026-12-07 09:00"
+             "#{NaiveDateTime.to_date(start)},Baby Horse 197,Baby Horse 199,foal,,,,,#{stamp(start)}"
 
     refute render(view) =~ "Born"
   end
