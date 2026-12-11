@@ -5,7 +5,7 @@ defmodule GorgonWeb.StableLive do
   import GorgonWeb.Fmt
 
   alias Gorgon.Engine
-  alias Gorgon.Genetics.{GeneTable, Layout}
+  alias Gorgon.Genetics.Layout
   alias Gorgon.Overlay
 
   @profile Gorgon.Species.Horse
@@ -186,21 +186,6 @@ defmodule GorgonWeb.StableLive do
   defp sex("male"), do: "M"
   defp sex("female"), do: "F"
   defp sex(_), do: "?"
-
-  defp alleles(list, target) do
-    effects = GeneTable.effects(@profile)
-    layout = @profile.layout()
-
-    Enum.map_join(list, ", ", fn {i, want} ->
-      stat =
-        case Gorgon.Engine.Target.effect_of(effects, i, want) do
-          {stat, _} -> stat_label(stat)
-          nil -> if i in target.switch.positions, do: "#{target.breed} switch", else: "no stat"
-        end
-
-      "#{Layout.coord_of_index(layout, i)} #{if want == :recessive, do: "R", else: "D"} (#{stat})"
-    end)
-  end
 
   defp headgear(hg) do
     layout = @profile.layout()

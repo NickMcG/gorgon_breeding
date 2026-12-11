@@ -390,5 +390,17 @@ from `main`. Branch names below are historical.
    data-confirm buttons silently did nothing in the app; app.js now draws its own dialog.
    Calibration (2026-12-09, each stable horse judged as if new): Bl Male, 02B1 and
    St Female capture (1 missing allele each), Cl Female maybe; colts 226-228 skip.
+   Fold-in planner (2026-12-11, Nick's go; `/fold?horse=NAME` or `/fold?wild=ID`, linked from
+   Wild cards with missing alleles and every horse page; `mix gorgon.fold NAME|--wild ID`):
+   simulates back-crossing the donor's unique wanted alleles (tick fewer to fold fewer) into
+   the clarified line. Anchor per sex = best recorded Standardbred score; clarified = >= 0.9 x
+   the best. A carrier foal is kept only if the other sex has a clarified anchor (today: fillies
+   only, back to 197). Gen 1 = donor x the partner with the best expected foal; each generation
+   keeps the first foal of a kept sex carrying every folded allele; done = Standardbred carrier
+   predicted >= 0.95 x best score (466); max 6 generations. Recessives then get carrier x
+   carrier (sibling of the other sex). Days per foal = 3 days + 6 h 2 min / success chance, one
+   foal at a time. Also run with a hypothetical copy of 197 as a mare. First runs (stable horses
+   as donors): Bl Male 01A1 R median 95 days today vs 26 with a 197-level mare; 02B1 12H1 D 79 vs
+   30. These are model estimates, not verified.
 
 Reference analysis scripts from the design phase: docs/analysis/ (Python, read-only reference).

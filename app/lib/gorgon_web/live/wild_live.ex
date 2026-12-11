@@ -10,7 +10,6 @@ defmodule GorgonWeb.WildLive do
   import GorgonWeb.Fmt
 
   alias Gorgon.Engine
-  alias Gorgon.Genetics.{GeneTable, Layout}
   alias Gorgon.Overlay
   alias Gorgon.Overlay.Wild
 
@@ -280,6 +279,13 @@ defmodule GorgonWeb.WildLive do
             hint="no stable horse carries"
             text={alleles(@hunt.missing, @hunt.target)}
           />
+          <.link
+            :if={@hunt.missing != []}
+            navigate={"/fold?" <> URI.encode_query(%{"wild" => @entry.id})}
+            class="link text-xs"
+          >
+            Plan a fold-in →
+          </.link>
           <.item label="Rare" text={Enum.map_join(@hunt.rare, ", ", &rare(&1, @hunt.target))} />
           <.item
             label="Headgear"
@@ -373,24 +379,6 @@ defmodule GorgonWeb.WildLive do
   defp replaces({name, loss}),
     do: "would replace #{short(name)} (round value -#{Float.round(loss * 1.0, 1)})"
 
-  defp coord(i), do: Layout.coord_of_index(@profile.layout(), i)
-  defp rd(:recessive), do: "R"
-  defp rd(:expressed), do: "D"
-
-  defp alleles(list, target) do
-    effects = GeneTable.effects(@profile)
-
-    Enum.map_join(list, ", ", fn {i, want} ->
-      stat =
-        case Gorgon.Engine.Target.effect_of(effects, i, want) do
-          {stat, _} -> stat_label(stat)
-          nil -> if i in target.switch.positions, do: "#{target.breed} switch", else: "no stat"
-        end
-
-      "#{coord(i)} #{rd(want)} (#{stat})"
-    end)
-  end
-
   defp rare(%{index: i, want: want, why: why}, target) do
     alleles([{i, want}], target) <>
       case why do
@@ -400,6 +388,7 @@ defmodule GorgonWeb.WildLive do
   end
 
   defp headgear(%{index: i, state: state, strong: strong}) do
-    coord(i) <> if(state == :unknown, do: " ?", else: "") <> if(strong, do: " (main)", else: "")
+    allele_coord(i) <>
+      if(state == :unknown, do: " ?", else: "") <> if(strong, do: " (main)", else: "")
   end
 end

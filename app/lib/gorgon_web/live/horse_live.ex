@@ -39,6 +39,11 @@ defmodule GorgonWeb.HorseLive do
             Father <.horse name={@h.horse.sire && @h.horse.sire.name} /> · Mother
             <.horse name={@h.horse.dam && @h.horse.dam.name} />
           </p>
+          <p :if={@h.horse.status == "active"} class="text-xs mt-1">
+            <.link navigate={"/fold?" <> URI.encode_query(%{"horse" => @h.horse.name})} class="link">
+              Plan a fold-in from this horse →
+            </.link>
+          </p>
         </div>
 
         <section>
