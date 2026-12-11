@@ -29,6 +29,11 @@ config :gorgon,
   mating_minutes: 204,
   gestation_minutes: 3 * 24 * 60,
   recovery_minutes: 158,
+  # Hypothesis (one reading, 2026-12-11): a stallion recovers longer after a
+  # successful mating. 227 x 221 (started ~06:01, pregnant) showed 227 ready at
+  # ~14:07 = 4 h 42 min after the mating ended; 197 after a failed attempt
+  # recovered in the base 2 h 38 min.
+  sire_success_recovery_minutes: 282,
   # Every model fit is also kept here as JSON (in git), so the database can
   # be rebuilt from files (Gorgon.Learning.FitArchive).
   fit_archive_dir: Path.expand("../../docs/data/model_fits", __DIR__),

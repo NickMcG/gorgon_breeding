@@ -5,7 +5,9 @@ defmodule Gorgon.Engine.Timers do
   values, Nick 2026-12-07):
 
     * a mating keeps both horses busy for `mating` minutes
-    * a stallion recovers for `recovery` after any attempt
+    * a stallion recovers for `recovery` after a failed or pending attempt,
+      and for `sire_success_recovery` after a successful one (pregnant or
+      foal; hypothesis from one reading, 2026-12-11)
     * a pregnancy lasts `gestation` after the mating ends; the mare then
       recovers for `recovery`
     * a mare recovers for `recovery` after a failed attempt
@@ -20,7 +22,8 @@ defmodule Gorgon.Engine.Timers do
     %{
       mating: Application.get_env(:gorgon, :mating_minutes, 204),
       gestation: Application.get_env(:gorgon, :gestation_minutes, 4320),
-      recovery: Application.get_env(:gorgon, :recovery_minutes, 158)
+      recovery: Application.get_env(:gorgon, :recovery_minutes, 158),
+      sire_success_recovery: Application.get_env(:gorgon, :sire_success_recovery_minutes, 282)
     }
   end
 
@@ -67,6 +70,10 @@ defmodule Gorgon.Engine.Timers do
     due = add(s, t.mating + t.gestation)
     if NaiveDateTime.after?(due, now), do: {:pregnant, due}, else: {:due, due}
   end
+
+  # A pending result uses the base recovery (the earliest it could be).
+  defp sire_ready(%{result: r} = m, t) when r in ["pregnant", "foal"],
+    do: add(m.started_at, t.mating + Map.get(t, :sire_success_recovery, t.recovery))
 
   defp sire_ready(m, t), do: add(m.started_at, t.mating + t.recovery)
 

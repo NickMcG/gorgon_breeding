@@ -119,6 +119,12 @@ export of a horse only fills `?` positions; known positions never change.
   can breed at birth. Gestation can be modified; planning uses these base values.
   A full round for a mare: 3 h 24 min + 3 days + 2 h 38 min = 3 days 6 h 2 min.
   A stallion can cover a new mare every 6 h 2 min. Time is set by pregnancies.
+  Correction (2026-12-11, one reading, hypothesis): after a **successful** mating the
+  stallion seems to recover about 4 h 42 min, not 2 h 38 min. 227 x 221 (started ~06:01,
+  pregnant) showed 227 ready at ~14:07 (app said 12:03); 197 after the failed 197 x 220
+  (05:43) was ready by 12:05 as predicted, and so was mare 220. Config
+  `sire_success_recovery_minutes` 282 (timers only; the planner's 6 h 2 min cadence is
+  unchanged). Confirm on the next successful mating: read the stallion's ready time.
 - Stable (Nick, 2026-12-07): 24 slots; 3 hold non-breedable animals (2 combat pets,
   1 mount: a non-breedable Standardbred, stats 73/69/100+/100+/100+/53/83). Slots
   can be added rarely and permanently. 4 free on 2026-12-07.

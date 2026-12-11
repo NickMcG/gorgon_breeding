@@ -359,3 +359,11 @@
 **Reasoning:** The reading matches the base-42 formula exactly (85 + 38) / 4 + 42, so the 12-09 +10 is gone. Its timing (42 at moon age ~24.8 days, 52 at ~0.3-0.9, 42 at ~2.3) supports Nick's moon hypothesis: a new-moon bonus rather than a lasting change. The base stays a dated config list until the phase boundaries are known; then it could be computed from the moon age.
 
 ---
+
+## 2026-12-11 — Longer stallion recovery after a successful mating (hypothesis)
+
+**Decision:** Timers give a stallion `sire_success_recovery_minutes` (282 = 4 h 42 min) after a pregnant/foal mating, and keep the base 2 h 38 min after a failed or still-pending one. Planner and fold-in cadences are unchanged.
+
+**Reasoning:** 227 x 221 (pregnant) showed 227 ready ~2 h 04 min later than the app; Nick's start time was about right, and 197 and mare 220 recovered on time after a failed attempt, which rules out a different base for stallions. One reading only, so it is a config value, not a verified rule.
+
+---
