@@ -221,4 +221,22 @@ defmodule GorgonWeb.OverlayLiveTest do
     {:ok, _, html} = live(conn, ~p"/strip")
     assert html =~ "1/1 bred"
   end
+
+  test "Model: the refit beside the active fit; Activate makes it active; Now shows the notice until then",
+       %{conn: conn} do
+    {:ok, now, _} = live(conn, ~p"/")
+    assert render_async(now, 10_000) =~ "is ready to review"
+
+    {:ok, view, _} = live(conn, ~p"/model")
+    html = render_async(view, 10_000)
+    assert html =~ "Stat formula"
+    assert html =~ "points per gene"
+
+    html = view |> element("button[phx-value-kind=stats]") |> render_click()
+    assert html =~ "Activated #"
+    assert render_async(view, 10_000) =~ "Up to date: a refit on the current data gives the active fit."
+
+    {:ok, now, _} = live(conn, ~p"/")
+    refute render_async(now, 10_000) =~ "is ready to review"
+  end
 end

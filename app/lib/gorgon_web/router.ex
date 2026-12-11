@@ -22,6 +22,7 @@ defmodule GorgonWeb.Router do
     live "/stable", StableLive
     live "/inbox", InboxLive
     live "/inbox/:id", InboxLive, :review
+    live "/model", ModelLive
     live "/wild", WildLive
     live "/wild/:id", WildLive, :card
     live "/strip", StripLive

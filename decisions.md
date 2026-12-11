@@ -312,3 +312,10 @@
 **Reasoning:** Re-shooting 197 after a camera move is the intended fix, so refusing the height then was too strict (229/230 on 2026-12-10: 197 measured 159 px vs the 167 baseline, foals unchanged between sessions). Re-measuring stored widths needs no new scan, and makes the shot order irrelevant with the live watcher.
 
 ---
+## 2026-12-10 — Model page: refits are compared live, saved only on Activate
+
+**Decision:** The overlay's Model page refits on the current data each time it loads or data changes (about 0.7 s), shows it beside the active fit, and saves + activates it only when Nick presses Activate refit. Fits saved from the CLI and still inactive are listed with their own Activate buttons. The Now page shows a notice while the refit differs from the active fit.
+
+**Reasoning:** Keeps the rule that only Nick activates fits, without cluttering model_fits (and its git archive) with a saved fit after every new foal. Comparing out-of-sample errors across different horse sets is only indicative, so the page states which set each number comes from.
+
+---

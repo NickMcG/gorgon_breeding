@@ -233,7 +233,8 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    St Female is ~17 low on her own. Gene table: no position trades a + in one stat
    for a + in another, so one genome maximises every stat at once; the model puts
    every Standardbred stat's ceiling above 100. Fit #3 activated 2026-12-04 (Nick).
-   Refit 2026-12-08 on 22 horses (adds 227, 228, 1267): fit #6 saved inactive, weights
+   Refit 2026-12-08 on 22 horses (adds 227, 228, 1267): fit #6 saved inactive (active since
+   2026-12-08, per the fit archive; activated outside these sessions' commands), weights
    within 0.1 of fit #3, bases within 2, out-of-sample 3.92 (fit #3: 4.13), every
    per-stat bias within 0.5 (the Friendliness under-prediction is gone). Fit #3's error
    on the 22 horses is 2.9. Breeds refit on 38 labelled horses: identical to #5.
@@ -358,6 +359,12 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
    named export links to the candidate by genome), then the screenshot. An export
    before renaming is named Genes_WildHorse.txt again and is skipped as a duplicate
    candidate. Headgear of a captured horse is recorded from its screenshots.
+   Model page (2026-12-10, `/model`): the active stat and breed fits beside a refit on
+   the current data (out-of-sample error, weights and bases active -> refit, per-stat
+   bias), **Activate refit** buttons (save + activate; Nick's click only), saved
+   inactive fits with Activate. The Now page shows a notice while a refit differs from
+   the active fit. 2026-12-10: refit on 24 horses (adds 229, 230) out-of-sample 3.79
+   (fit #6: 3.92 on 22); weights move < 0.03, Standardbred bases < 0.5.
    Calibration (2026-12-09, each stable horse judged as if new): Bl Male, 02B1 and
    St Female capture (1 missing allele each), Cl Female maybe; colts 226-228 skip.
 

@@ -18,14 +18,32 @@ defmodule GorgonWeb.NowLive do
       :timer.send_interval(@tick, :tick)
     end
 
-    {:ok, socket |> assign(page_title: "Now", plan: PlanCache.get(), born: nil) |> load()}
+    {:ok,
+     socket
+     |> assign(page_title: "Now", plan: PlanCache.get(), born: nil, refit: nil)
+     |> load()
+     |> check_model()}
   end
+
+  # Whether a refit on the current data differs from the active fit (about
+  # 0.7 s, so in the background; only after data changes).
+  defp check_model(socket) do
+    if connected?(socket),
+      do: start_async(socket, :refit, fn -> Gorgon.Overlay.Models.review() end),
+      else: socket
+  end
+
+  @impl true
+  def handle_async(:refit, {:ok, r}, socket),
+    do: {:noreply, assign(socket, refit: if(Gorgon.Overlay.Models.refit_ready?(r), do: r.stats))}
+
+  def handle_async(:refit, _, socket), do: {:noreply, socket}
 
   defp load(socket), do: assign(socket, status: Overlay.status(), inbox: Inbox.count())
 
   @impl true
   def handle_info(:tick, socket), do: {:noreply, load(socket)}
-  def handle_info({:changed, _}, socket), do: {:noreply, load(socket)}
+  def handle_info({:changed, _}, socket), do: {:noreply, socket |> load() |> check_model()}
   def handle_info({:plan, plan}, socket), do: {:noreply, assign(socket, plan: plan)}
 
   @impl true
@@ -90,6 +108,11 @@ defmodule GorgonWeb.NowLive do
           @status.now
         )}</span>
       </div>
+
+      <.link :if={@refit} navigate={~p"/model"} class="card-row block mt-2 hover:bg-base-200">
+        <span class="badge badge-sm badge-info">model</span>
+        A refit on {@refit.proposed.horses} horses is ready to review (out-of-sample error {@refit.proposed.loo_error})
+      </.link>
 
       <.link :if={@inbox > 0} navigate={~p"/inbox"} class="card-row block mt-2 hover:bg-base-200">
         <span class="badge badge-sm badge-warning">{@inbox}</span>
