@@ -200,12 +200,17 @@ fn hide_or_show(window: &WebviewWindow, state: &ShellState) -> tauri::Result<()>
     }
 }
 
-#[tauri::command]
+// `async`: run on the async runtime, not on the main thread inside the
+// webview's IPC callback. A plain (sync) command runs there, and resizing the
+// window, switching decorations and navigating the same webview from inside
+// its own callback left the window gone after a click on the strip (Nick,
+// 2026-12-11; the shortcut, which runs outside the callback, was fine).
+#[tauri::command(async)]
 fn collapse(window: WebviewWindow, state: State<'_, ShellState>) -> Result<(), String> {
     collapse_window(&window, &state).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn expand(
     window: WebviewWindow,
     state: State<'_, ShellState>,

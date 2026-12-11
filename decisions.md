@@ -341,3 +341,11 @@
 **Reasoning:** A closed-form estimate can't follow how the rest of the genome converges to 197 over generations, and simulation stays fast (~0.5 s) because sex and the folded positions are drawn before the full genome. "Useful sex" follows Nick's question about a clarified mare: today only fillies can go back to a clarified partner (197), so most foals are dead ends; the second scenario puts a number on what such a mare would save. The 95% bar (not "beats the best of its sex") keeps the two scenarios comparable.
 
 ---
+
+## 2026-12-11 — Shell commands run off the main thread
+
+**Decision:** The Tauri `expand` and `collapse` commands are now `#[tauri::command(async)]`.
+
+**Reasoning:** Clicking the strip made the window vanish, and Nick had to force quit (2026-12-11). The server log shows the expand step navigated normally, and no crash report was written. A plain Tauri command runs on the main thread inside the webview's IPC callback. There it resized the window, turned decorations back on and navigated that same webview. The Ctrl+Option+B shortcut runs the same code outside the callback and works. The cause is a likely explanation, not a confirmed one: it is fixed once a click on the strip expands in the rebuilt app.
+
+---
