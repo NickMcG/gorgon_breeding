@@ -19,12 +19,10 @@ mod server;
 
 use std::sync::Mutex;
 
-use tauri::{
-    LogicalSize, Manager, PhysicalPosition, PhysicalSize, Size, State, Url, WebviewWindow,
-};
+use tauri::{LogicalPosition, LogicalSize, Manager, Size, State, Url, WebviewWindow};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
-/// Expanded width, logical points (scaled per monitor).
+/// Expanded width, logical points.
 const DOCK_WIDTH: f64 = 400.0;
 const MIN_WIDTH: f64 = 320.0;
 /// Strip size, logical points.
@@ -63,18 +61,35 @@ fn hide_shortcut() -> Shortcut {
     )
 }
 
-/// The monitor's work area (excludes the menu bar and Dock) and scale.
+/// The monitor's work area (excludes the menu bar and Dock) in logical
+/// points, the units macOS places windows in. Each monitor's physical rect is
+/// converted with that monitor's own scale, which is exact.
+///
+/// Windows are placed in logical units too: a physical position is converted
+/// with the *window's* current scale, which changes when a resize pushes the
+/// window onto another display. With a Retina laptop beside non-Retina
+/// displays, expanding the strip grew it onto the external display (scale 1),
+/// and the laptop's physical x (2656 px = 1328 pt) was then read as 2656 pt:
+/// the window landed off the laptop and could not be found (Nick, 2026-12-11).
 fn work_area(
     window: &WebviewWindow,
-) -> tauri::Result<Option<(PhysicalPosition<i32>, PhysicalSize<u32>, f64)>> {
+) -> tauri::Result<Option<(LogicalPosition<f64>, LogicalSize<f64>)>> {
     let monitor = match window.current_monitor()? {
         Some(m) => Some(m),
         None => window.primary_monitor()?,
     };
     Ok(monitor.map(|m| {
         let area = m.work_area();
-        (area.position, area.size, m.scale_factor())
+        let scale = m.scale_factor();
+        (area.position.to_logical(scale), area.size.to_logical(scale))
     }))
+}
+
+/// Moves first, then resizes, so the window never grows across a display
+/// edge from its old position.
+fn place(window: &WebviewWindow, x: f64, y: f64, width: f64, height: f64) -> tauri::Result<()> {
+    window.set_position(LogicalPosition::new(x, y))?;
+    window.set_size(LogicalSize::new(width, height))
 }
 
 /// Docked to the right edge: full height, DOCK_WIDTH wide.
@@ -82,11 +97,15 @@ fn place_expanded(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_decorations(true)?;
     window.set_resizable(true)?;
     window.set_min_size(Some(Size::Logical(LogicalSize::new(MIN_WIDTH, 200.0))))?;
-    if let Some((pos, size, scale)) = work_area(window)? {
-        let width = ((DOCK_WIDTH * scale).round() as u32).min(size.width);
-        let x = pos.x + (size.width - width) as i32;
-        window.set_size(PhysicalSize::new(width, size.height))?;
-        window.set_position(PhysicalPosition::new(x, pos.y))?;
+    if let Some((pos, size)) = work_area(window)? {
+        let width = DOCK_WIDTH.min(size.width);
+        place(
+            window,
+            pos.x + size.width - width,
+            pos.y,
+            width,
+            size.height,
+        )?;
     }
     Ok(())
 }
@@ -96,13 +115,11 @@ fn place_strip(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_min_size(None::<Size>)?;
     window.set_decorations(false)?;
     window.set_resizable(false)?;
-    if let Some((pos, size, scale)) = work_area(window)? {
-        let width = ((STRIP_WIDTH * scale).round() as u32).min(size.width);
-        let height = ((STRIP_HEIGHT * scale).round() as u32).min(size.height);
-        let x = pos.x + (size.width - width) as i32;
-        let y = pos.y + ((size.height as f64 * STRIP_TOP).round() as u32).min(size.height - height) as i32;
-        window.set_size(PhysicalSize::new(width, height))?;
-        window.set_position(PhysicalPosition::new(x, y))?;
+    if let Some((pos, size)) = work_area(window)? {
+        let width = STRIP_WIDTH.min(size.width);
+        let height = STRIP_HEIGHT.min(size.height);
+        let y = pos.y + (size.height * STRIP_TOP).round().min(size.height - height);
+        place(window, pos.x + size.width - width, y, width, height)?;
     }
     Ok(())
 }
@@ -153,9 +170,8 @@ fn expand_window(
     drop(shell);
     place_expanded(window)?;
     // Only a plain local page path ("/wild"), never a URL or "//host".
-    let path = path.filter(|p| {
-        p.starts_with('/') && !p.starts_with("//") && !p.contains(['@', '\\', ':'])
-    });
+    let path = path
+        .filter(|p| p.starts_with('/') && !p.starts_with("//") && !p.contains(['@', '\\', ':']));
     if let Some(url) = path.and_then(|p| page(window, p)) {
         window.navigate(url)?;
     } else if was_strip {

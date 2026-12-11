@@ -348,4 +348,6 @@
 
 **Reasoning:** Clicking the strip made the window vanish, and Nick had to force quit (2026-12-11). The server log shows the expand step navigated normally, and no crash report was written. A plain Tauri command runs on the main thread inside the webview's IPC callback. There it resized the window, turned decorations back on and navigated that same webview. The Ctrl+Option+B shortcut runs the same code outside the callback and works. The cause is a likely explanation, not a confirmed one: it is fixed once a click on the strip expands in the rebuilt app.
 
+**Update (same day):** The rebuilt app still lost the window. With the window lost, it was idle (not hung) and still existed, at x = 2656 on the right-hand external display. On the Retina laptop it belonged at 1328 points. Cause: windows were placed in physical pixels. Growing the strip at the laptop's right edge put most of it on the non-Retina external display. The position was then converted with that display's scale of 1, not 2. Fix: place both modes in logical points, converting each display's work area with its own scale, and move the window before resizing it. Running the commands off the main thread is kept (harmless).
+
 ---
