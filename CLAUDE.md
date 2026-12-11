@@ -215,6 +215,10 @@ Predicted from genomes before stats were seen (15-horse fit, mixed = dominant):
 
 ## Build phases
 
+All phase branches (spike/overlay, phase1-4, phase6/overlay) were merged into `main`
+and deleted locally and on GitHub on 2026-12-10 (Nick). New work goes on a branch
+from `main`. Branch names below are historical.
+
 0. Overlay spike (spike/overlay): done; checklist passed beside the windowed game 2026-12-02.
 1. Importer + registry (app/, branch phase1/importer): `mix gorgon.import`, SQLite
    schema, fixtures in app/test/fixtures. Dev DB lives outside Dropbox in
