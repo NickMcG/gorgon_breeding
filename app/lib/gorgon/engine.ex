@@ -355,6 +355,85 @@ defmodule Gorgon.Engine do
     end
   end
 
+  @doc """
+  Fold-in plan (`Gorgon.Engine.Fold`) for a donor: `{:horse, name}` (an
+  active horse, judged against the others) or `{:genome, name, states, sex}`
+  (e.g. a wild candidate). Runs the stable as it is (`today`) and, when one
+  sex has no clarified anchor, with a hypothetical copy of the best anchor
+  of that sex (`clarified`), to show what such a horse would save.
+  Options: `:alleles` (`[{index, want}]`, default every wanted allele the
+  donor carries that no other active horse does), `:target`, `:trials`,
+  `:max_gens`, `:close`, `:anchor_ratio`, `:seed`.
+  """
+  def fold(donor, opts \\ []) do
+    profile = @profile
+    breed = opts[:target] || "Standardbred"
+
+    with {:ok, t} <- target(breed),
+         inp = stable_inputs(profile, t, breed),
+         {:ok, d, others} <- fold_donor(inp.horses, donor),
+         :ok <- if(d.sex in ["male", "female"], do: :ok, else: {:error, :no_sex}) do
+      env = %{
+        profile: profile,
+        params: inp.params,
+        target: t.target,
+        orders: breed_orders(profile),
+        priors: priors(profile),
+        ctx: inp.ctx
+      }
+
+      unique = Gorgon.Engine.Fold.unique_alleles(t.target, d.states, others)
+      alleles = opts[:alleles] || unique
+      run_opts = Keyword.take(opts, [:trials, :max_gens, :close, :anchor_ratio, :seed])
+
+      with :ok <-
+             if(alleles == [] and opts[:alleles] == nil, do: {:error, :nothing_unique}, else: :ok),
+           {:ok, today} <- Gorgon.Engine.Fold.run(env, d, others, alleles, run_opts) do
+        clarified =
+          case {today.keep, today.anchors} do
+            {[_], anchors} ->
+              lacking = if today.keep == ["female"], do: "female", else: "male"
+              best = Enum.find(others, &(&1.name == anchors[opposite_sex(lacking)].name))
+              extra = Gorgon.Engine.Fold.clone(best, lacking)
+
+              case Gorgon.Engine.Fold.run(env, d, others, alleles, [extra: [extra]] ++ run_opts) do
+                {:ok, r} -> Map.put(r, :hypothetical, extra.name)
+                _ -> nil
+              end
+
+            _ ->
+              nil
+          end
+
+        {:ok,
+         %{
+           donor: Map.take(d, [:name, :sex]),
+           unique: unique,
+           alleles: alleles,
+           today: today,
+           clarified: clarified,
+           target: t.target,
+           model: t.model
+         }}
+      end
+    end
+  end
+
+  defp opposite_sex("male"), do: "female"
+  defp opposite_sex("female"), do: "male"
+
+  defp fold_donor(horses, {:horse, name}) do
+    case Enum.split_with(horses, &(&1.name == name)) do
+      {[d], others} -> {:ok, d, others}
+      _ -> {:error, {:not_found, name}}
+    end
+  end
+
+  defp fold_donor(horses, {:genome, name, states, sex}),
+    do:
+      {:ok, %{name: name, sex: sex, states: states, virility: nil, breed: nil, score: nil},
+       horses}
+
   # The chance the candidate's best mating gives a target-breed foal that
   # beats the best recorded colt / filly (Plan.rank on that one pair).
   defp beats(profile, inp, t, breed, states, %{best: {_, partner}, sex: sex}, opts)

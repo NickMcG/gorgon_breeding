@@ -333,3 +333,11 @@
 **Reasoning:** The Tauri shell's macOS webview (wry 0.58.2) implements no JavaScript confirm panel, so `window.confirm` returned false at once and every confirmed button (Activate refit, Release…) silently did nothing in the app while working in a browser. An in-page dialog behaves the same in both, with no template changes and no extra Tauri plugin.
 
 ---
+
+## 2026-12-11 — Fold-in planner: simulated back-cross with a keep-the-first-carrier rule
+
+**Decision:** The fold-in planner simulates whole genomes generation by generation (200 seeded trials): keep the first foal of a useful sex that carries every folded allele, breed it back to the clarified anchor of the other sex, and stop when a Standardbred carrier reaches 95% of the best recorded score. Recessive alleles get an explicit carrier × carrier step. Each plan is shown twice: today's stable, and with a hypothetical 197-level horse of the sex that lacks one.
+
+**Reasoning:** A closed-form estimate can't follow how the rest of the genome converges to 197 over generations, and simulation stays fast (~0.5 s) because sex and the folded positions are drawn before the full genome. "Useful sex" follows Nick's question about a clarified mare: today only fillies can go back to a clarified partner (197), so most foals are dead ends; the second scenario puts a number on what such a mare would save. The 95% bar (not "beats the best of its sex") keeps the two scenarios comparable.
+
+---

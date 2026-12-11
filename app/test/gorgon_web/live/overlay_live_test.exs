@@ -394,4 +394,42 @@ defmodule GorgonWeb.OverlayLiveTest do
     {:ok, _, html} = live(conn, ~p"/inbox")
     assert html =~ "No genes yet (1)"
   end
+
+  test "Fold-in: from a wild card (sex asked first) and from a horse's page", %{
+    conn: conn,
+    dir: dir
+  } do
+    path = Path.join(dir, "Genes_WildHorse.txt")
+    File.write!(path, Fixtures.wild_export())
+    Gorgon.Importer.Exports.import_file(path, archive_dir: Path.join(dir, "archive"))
+    [e] = Gorgon.Overlay.Wild.list()
+
+    {:ok, _, html} = live(conn, ~p"/wild/#{e.id}")
+    assert html =~ "Plan a fold-in"
+
+    {:ok, view, _} = live(conn, "/fold?wild=#{e.id}")
+    html = render_async(view, 10_000)
+    assert html =~ "Sex not set on the card"
+    assert html =~ "Set its sex first"
+
+    {:ok, view, _} = live(conn, "/fold?wild=#{e.id}&sex=female")
+    html = render_async(view, 10_000)
+    assert html =~ "With today&#39;s stable"
+    assert html =~ "Keep fillies carrying the alleles (back to 197)"
+    assert html =~ "With a 197-level mare (hypothetical)"
+    assert html =~ "colts carrying the alleles (back to a 197-level mare)"
+    assert html =~ ~r/Done within \d generations: \d+%/
+
+    # Unticking every allele keeps the plan and asks for one.
+    html = view |> element("#alleles") |> render_change(%{"a" => [""]})
+    assert html =~ "tick at least one"
+
+    {:ok, _, html} = live(conn, ~p"/horses/Baby Horse 197")
+    assert html =~ "Plan a fold-in from this horse"
+
+    {:ok, view, _} = live(conn, "/fold?horse=Baby+Horse+197")
+    html = render_async(view, 10_000)
+    assert html =~ "Fold-in: Baby Horse 197"
+    assert html =~ ~r/Alleles to fold in|nothing to fold in/
+  end
 end
