@@ -11,6 +11,8 @@ defmodule Gorgon.Engine.Mating do
   The base moved +10 between those dates with the slope unchanged. Nick's
   Animal Husbandry skill adds a mating bonus (+7% on 2026-12-09, recently up
   from +6%), which explains at most 1 of the 10; the rest is unexplained.
+  On 2026-12-11, after the in-game moon phase changed, 197 x 02B1 read 72.75:
+  base 42 again. Hypothesis (supported, not verified): +10 during the new moon.
   The base in use is config `mating_success_base`, a list of
   `{first_date, base}`; a reading uses the latest entry on or before its date.
 

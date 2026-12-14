@@ -154,6 +154,37 @@ defmodule GorgonWeb.NowLive do
   defp result(socket, {:error, e}, _),
     do: put_flash(socket, :error, "Not recorded: #{inspect(e)}")
 
+  # Horses of a suggested pair that can't mate yet: mating or recovering.
+  defp busy_horses(p, status),
+    do: for(name <- [p.sire, p.dam], b = Overlay.busy(name, status), do: {name, b})
+
+  defp busy_text(%{doing: {:mating, partner}, until: until, ready: ready}, now) do
+    "busy: mating with #{short(partner)}" <>
+      if(until, do: " for #{Timers.left(until, now)}", else: "") <>
+      if(ready,
+        do: "; can mate again at #{clock(ready)} (in #{Timers.left(ready, now)})",
+        else: ""
+      )
+  end
+
+  defp busy_text(%{doing: :recovering, ready: ready}, now),
+    do: "recovering: can mate again at #{clock(ready)} (in #{Timers.left(ready, now)})"
+
+  # Starting a pair with a busy horse asks first (the game would refuse).
+  defp busy_confirm(p, status) do
+    case busy_horses(p, status) do
+      [] ->
+        nil
+
+      list ->
+        Enum.map_join(list, " ", fn {n, b} -> "#{short(n)} is #{busy_word(b)}." end) <>
+          " Start #{short(p.sire)} × #{short(p.dam)} anyway?"
+    end
+  end
+
+  defp busy_word(%{doing: {:mating, partner}}), do: "still mating with #{short(partner)}"
+  defp busy_word(%{doing: :recovering}), do: "still recovering"
+
   # The plan's suggested round, minus pairs already started.
   defp suggestions(nil, _status), do: []
   defp suggestions(%{result: nil}, _status), do: []
@@ -272,19 +303,22 @@ defmodule GorgonWeb.NowLive do
             <span><.horse name={p.sire} /> × <.horse name={p.dam} /></span>
             <span>gain {num(p.gain)} · next foal {num(p.value)}</span>
           </div>
+          <div
+            :for={{name, b} <- busy_horses(p, @status)}
+            class="text-xs text-warning font-semibold mt-1"
+          >
+            ⚠ {short(name)} {busy_text(b, @status.now)}
+          </div>
           <div class="flex justify-between items-center mt-1">
             <span class="opacity-60 text-xs">
               success {chance(p.mating && p.mating.success)} · male {chance(p.mating && p.mating.male)}
-              <span :if={@status.ready[p.sire]}>· {short(p.sire)} ready in {Timers.left(
-                @status.ready[p.sire],
-                @status.now
-              )}</span>
             </span>
             <button
               class="btn btn-xs btn-primary"
               phx-click="start"
               phx-value-sire={p.sire}
               phx-value-dam={p.dam}
+              data-confirm={busy_confirm(p, @status)}
             >Start mating</button>
           </div>
         </div>

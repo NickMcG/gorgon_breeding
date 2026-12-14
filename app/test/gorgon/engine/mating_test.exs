@@ -61,7 +61,10 @@ defmodule Gorgon.Engine.MatingTest do
     assert Mating.base_on(~D[2026-12-04]) == 42
     assert Mating.base_on(~D[2026-12-08]) == 42
     assert Mating.base_on(~D[2026-12-09]) == 52
-    assert Mating.base_on(~D[2027-01-01]) == 52
+    assert Mating.base_on(~D[2026-12-10]) == 52
+    # 197 x 02B1 read 72.75 on 2026-12-11 (V 85, F 38): base back to 42.
+    assert Mating.base_on(~D[2026-12-11]) == 42
+    assert Mating.success(85, 38, Mating.base_on(~D[2026-12-11])) == 72.75
   end
 
   test "both parents raise success; the stronger parent tilts the foal's sex" do

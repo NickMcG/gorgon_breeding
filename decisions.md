@@ -341,3 +341,29 @@
 **Reasoning:** A closed-form estimate can't follow how the rest of the genome converges to 197 over generations, and simulation stays fast (~0.5 s) because sex and the folded positions are drawn before the full genome. "Useful sex" follows Nick's question about a clarified mare: today only fillies can go back to a clarified partner (197), so most foals are dead ends; the second scenario puts a number on what such a mare would save. The 95% bar (not "beats the best of its sex") keeps the two scenarios comparable.
 
 ---
+
+## 2026-12-11 — Shell commands run off the main thread
+
+**Decision:** The Tauri `expand` and `collapse` commands are now `#[tauri::command(async)]`.
+
+**Reasoning:** Clicking the strip made the window vanish, and Nick had to force quit (2026-12-11). The server log shows the expand step navigated normally, and no crash report was written. A plain Tauri command runs on the main thread inside the webview's IPC callback. There it resized the window, turned decorations back on and navigated that same webview. The Ctrl+Option+B shortcut runs the same code outside the callback and works. The cause is a likely explanation, not a confirmed one: it is fixed once a click on the strip expands in the rebuilt app.
+
+**Update (same day):** The rebuilt app still lost the window. With the window lost, it was idle (not hung) and still existed, at x = 2656 on the right-hand external display. On the Retina laptop it belonged at 1328 points. Cause: windows were placed in physical pixels. Growing the strip at the laptop's right edge put most of it on the non-Retina external display. The position was then converted with that display's scale of 1, not 2. Fix: place both modes in logical points, converting each display's work area with its own scale, and move the window before resizing it. Running the commands off the main thread is kept (harmless).
+
+---
+
+## 2026-12-11 — Success base back to 42 after the moon phase changed
+
+**Decision:** Added `{"2026-12-11", 42}` to config `mating_success_base` and recorded the 197 x 02B1 reading (72.75) as a `checked` row in matings.csv.
+
+**Reasoning:** The reading matches the base-42 formula exactly (85 + 38) / 4 + 42, so the 12-09 +10 is gone. Its timing (42 at moon age ~24.8 days, 52 at ~0.3-0.9, 42 at ~2.3) supports Nick's moon hypothesis: a new-moon bonus rather than a lasting change. The base stays a dated config list until the phase boundaries are known; then it could be computed from the moon age.
+
+---
+
+## 2026-12-11 — Longer stallion recovery after a successful mating (hypothesis)
+
+**Decision:** Timers give a stallion `sire_success_recovery_minutes` (282 = 4 h 42 min) after a pregnant/foal mating, and keep the base 2 h 38 min after a failed or still-pending one. Planner and fold-in cadences are unchanged.
+
+**Reasoning:** 227 x 221 (pregnant) showed 227 ready ~2 h 04 min later than the app; Nick's start time was about right, and 197 and mare 220 recovered on time after a failed attempt, which rules out a different base for stallions. One reading only, so it is a config value, not a verified rule.
+
+---

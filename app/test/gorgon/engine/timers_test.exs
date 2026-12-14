@@ -34,6 +34,21 @@ defmodule Gorgon.Engine.TimersTest do
     assert o.stage == :due
   end
 
+  test "a stallion recovers longer after a successful mating (hypothesis, 2026-12-11)" do
+    t = Map.put(@t, :sire_success_recovery, 282)
+    # 227 x 221 started 06:01, pregnant: the game showed 227 ready at ~14:07.
+    row = m("227", "221", "pregnant", ~N[2026-12-11 06:01:00])
+
+    assert Timers.status([row], ~N[2026-12-11 12:03:00], t).ready["227"] ==
+             ~N[2026-12-11 14:07:00]
+
+    # A failed attempt keeps the base recovery (197 x 220, ready by 11:45).
+    row = m("197", "220", "none", ~N[2026-12-11 05:43:00])
+
+    assert Timers.status([row], ~N[2026-12-11 11:00:00], t).ready["197"] ==
+             ~N[2026-12-11 11:45:00]
+  end
+
   test "a failed attempt: both recover; the latest attempt counts" do
     rows = [
       m("197", "207", "none", ~N[2026-12-08 08:00:00]),

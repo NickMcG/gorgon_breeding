@@ -29,6 +29,11 @@ config :gorgon,
   mating_minutes: 204,
   gestation_minutes: 3 * 24 * 60,
   recovery_minutes: 158,
+  # Hypothesis (one reading, 2026-12-11): a stallion recovers longer after a
+  # successful mating. 227 x 221 (started ~06:01, pregnant) showed 227 ready at
+  # ~14:07 = 4 h 42 min after the mating ended; 197 after a failed attempt
+  # recovered in the base 2 h 38 min.
+  sire_success_recovery_minutes: 282,
   # Every model fit is also kept here as JSON (in git), so the database can
   # be rebuilt from files (Gorgon.Learning.FitArchive).
   fit_archive_dir: Path.expand("../../docs/data/model_fits", __DIR__),
@@ -52,8 +57,9 @@ config :gorgon,
   # are scarce).
   keep_horses: ["Baby Horse 207"],
   # Mating success base by first date it applied (see Gorgon.Engine.Mating):
-  # 42 on 2026-12-04, 52 on 2026-12-09 (+10; husbandry skill +1 of it at most).
-  mating_success_base: [{"2026-12-04", 42}, {"2026-12-09", 52}],
+  # 42 on 2026-12-04, 52 on 2026-12-09 (+10; husbandry skill +1 of it at most),
+  # 42 again on 2026-12-11 (moon age ~2.3 days; 12-09/12-10 readings at ~0.3-0.9).
+  mating_success_base: [{"2026-12-04", 42}, {"2026-12-09", 52}, {"2026-12-11", 42}],
   ecto_repos: [Gorgon.Repo],
   generators: [timestamp_type: :utc_datetime]
 
